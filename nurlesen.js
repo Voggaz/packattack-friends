@@ -37,3 +37,9 @@ window.NUR_LESEN = true;
   const start = () => { sperren(); new MutationObserver(sperren).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+// Seitenleiste auf dem Handy: ☰ klappt auf/zu, Klick auf einen Menüpunkt oder daneben schließt sie
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".fr-menue")) document.body.classList.toggle("fr-offen");
+  else if (e.target.closest(".fr-side a") || !e.target.closest(".fr-side")) document.body.classList.remove("fr-offen");  // auch Klick daneben schließt
+});
