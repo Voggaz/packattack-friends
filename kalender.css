@@ -2,6 +2,12 @@
    Release-Kalender (kalender.js) – Aufbau wie de.topps.com/release-calendar, Farben aus style.css (:root).
    ============================================================================================================ */
 .kal { margin-bottom: 28px; }
+.kal > summary.kal-kopf { cursor: pointer; list-style: none; }
+.kal > summary.kal-kopf::-webkit-details-marker { display: none; }
+.kal > summary.kal-kopf h2::before { content: "▸ "; display: inline-block; transition: transform .15s; }
+.kal[open] > summary.kal-kopf h2::before { transform: rotate(90deg); }
+.kal:not([open]) { margin-bottom: 16px; }
+.kal-zahl { font-size: 14px; font-weight: 600; color: var(--muted); vertical-align: middle; }
 .kal-kopf h2 { margin: 6px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .kal-kopf small { color: var(--muted); font-size: 12px; }
 .kal-leiste { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }

@@ -4,11 +4,12 @@
 // Nutzt aus app.js: $, $$, esc, api, toast, guard.
 // ============================================================================================================
 const dr = { daten: null, handel: null, ansicht: "datum", offen: new Set(), suche: "", sport: "", art: "",
-  timer: null, sort: "punkte", ab: true, nurSignal: true };
+  timer: null, sort: "punkte", ab: true, nurSignal: true, region: "eu" };
 try {
   dr.ansicht = localStorage.getItem("dropsAnsicht2") || "datum";
   dr.sport = localStorage.getItem("dropsSport") || "";
   dr.art = localStorage.getItem("dropsArt") || "";
+  dr.region = localStorage.getItem("paRegion") || "eu";  // Europa/USA – gilt für Drops-Seite UND Link-Generator
 } catch { /* egal */ }
 const drMerken = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch { /* egal */ } };
 
@@ -27,6 +28,9 @@ function drJede(n) {
   return `ca. jede ${n >= 10 ? Math.round(n) : String(n).replace(".", ",")}. Box`;
 }
 const drEuro = (v) => (v || v === 0 ? Math.round(v).toLocaleString("de-DE") + " €" : "–");
+const drUS = () => dr.region === "us";
+const drGeld = (v) => (!v && v !== 0 ? "–" : drUS() ? "$" + Math.round(v).toLocaleString("de-DE") : drEuro(v));  // Shop-Preis der gewählten Region
+const drUSAdresse = (u) => (u || "").replace(/^https?:\/\/(de|es|fr|it)\.topps\.com/, "https://www.topps.com");
 function drSterne(slug, box, wert) {
   return `<span class="dr-sterne" data-slug="${esc(slug)}" data-box="${esc(box || "")}" title="Deine Bewertung">` +
     [1, 2, 3, 4, 5].map((i) => `<i data-s="${i}" class="${i <= (wert || 0) ? "an" : ""}">★</i>`).join("") + "</span>";
@@ -195,7 +199,7 @@ function drDatumZeigen() {
 function drKalender(prods) {
   const sichtbar = new Set(prods.map((p) => p.slug)), je = new Map(dr.daten.produkte.map((p) => [p.slug, p]));
   const ohneFilter = !dr.suche && !dr.art && (!dr.sport || dr.sport === "-");
-  const termine = (dr.daten.kalender || []).filter((t) => (t.slug ? sichtbar.has(t.slug)
+  const termine = ((drUS() ? dr.daten.kalender_us : dr.daten.kalender) || []).filter((t) => (t.slug ? sichtbar.has(t.slug)
     : ohneFilter && !(dr.sport === "-" && /baseball|wwe|wrestl|aew/i.test(t.name))));
   return kalHtml(termine, {
     klasse: () => "dr-prod kal-prod",
@@ -219,7 +223,7 @@ function drBoxZeile(p, b) {
   const name = drBoxName(p, b).replace(/\b(value\s+)?blasters?(\s+box)?\b/i, "Value Box").replace(/Value Box\s+Box/i, "Value Box");
   const inhalt = [b.packs ? `${b.packs} Packs × ${b.karten_pro_pack || "?"} Karten` : "", ...(b.inhalt || [])].filter(Boolean);
   const kurz = inhalt.filter((z) => !z.startsWith("Topps:"));  // ganzer Topps-Text nur beim Drüberfahren
-  const preis = b.topps_preis ? b.topps_preis.preis : b.uvp_eur;
+  const preis = drUS() ? (b.topps_preis_us || {}).preis : b.topps_preis ? b.topps_preis.preis : b.uvp_eur;
   const vgl = (b.vergleiche || []).map((v) => `${v.quelle}: ${drProzent(v.auto_chance)}`);
   const uneinig = (b.vergleiche || []).some((v) => b.odds && !b.garantiert_autos && Math.abs(v.auto_chance - b.auto_chance) > 0.1);
   const proAuto = b.eur_pro_auto ?? (b.garantiert_autos && preis ? preis / b.garantiert_autos : null);
@@ -228,12 +232,12 @@ function drBoxZeile(p, b) {
     <td class="dr-auto ${drStufe(b)}" title="${esc(vgl.join("\n"))}">${drChance(b) || `<span class="dr-dim">–</span>`}${uneinig || b.warnung ? ` <span title="${esc([b.warnung, ...vgl].filter(Boolean).join("\n"))}">⚠</span>` : ""}
       ${b.odds && !b.garantiert_autos && b.boxen_pro_auto ? `<small>${drJede(b.boxen_pro_auto)}</small>` : ""}</td>
     <td>${b.odds && b.bis25_chance != null ? drProzent(b.bis25_chance) : "–"}</td>
-    <td>${preis ? drEuro(preis) : "–"}</td><td>${proAuto ? drEuro(proAuto) : "–"}</td></tr>`;
+    <td>${preis ? drGeld(preis) : "–"}</td><td>${proAuto ? drGeld(proAuto) : "–"}</td></tr>`;
 }
 function drInhalt(p) {
   const nz = p.notiz || {}, t = p.tipp;
   const link = (u, n) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>` : "");
-  const links = [link(p.topps_seite, "Topps-Seite"), link(p.checkliste, "Checkliste"), link(p.odds_pdf || p.url_topps, "Odds")].filter(Boolean).join("");
+  const links = [link(drUS() ? drUSAdresse(p.topps_seite) : p.topps_seite, "Topps-Seite"), link(p.checkliste, "Checkliste"), link(p.odds_pdf || p.url_topps, "Odds")].filter(Boolean).join("");
   const boxNotizen = p.boxen.map((b) => drBoxName(p, b)).map((n) => {
     const x = (nz.boxen || {})[n] || {};
     return `<div class="dr-bn"><span>${esc(n)}</span>${drSterne(p.slug, n, x.sterne)}<input class="dr-notiz" data-slug="${esc(p.slug)}" data-box="${esc(n)}" value="${esc(x.notiz || "")}" placeholder="Notiz …"></div>`;
@@ -416,6 +420,10 @@ function drEmpfHtml(r) {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   $$(".dr-seg button").forEach((b) => b.addEventListener("click", () => { dr.ansicht = b.dataset.ansicht; drMerken("dropsAnsicht2", dr.ansicht); drRender(); }));
+  // Europa/USA: Preise, Topps-Links und Kalender des gewählten Shops (gemerkt für beide Seiten)
+  const regionZeigen = () => $$(".dr-region button").forEach((b) => b.classList.toggle("an", b.dataset.region === dr.region));
+  $$(".dr-region button").forEach((b) => b.addEventListener("click", () => { dr.region = b.dataset.region; drMerken("paRegion", dr.region); regionZeigen(); drRender(); }));
+  regionZeigen();
   $("#drSuche").addEventListener("input", (e) => { dr.suche = e.target.value; drRender(); });
   $("#drSport").addEventListener("change", (e) => { dr.sport = e.target.value; drMerken("dropsSport", dr.sport); drRender(); });
   $("#drArt").addEventListener("change", (e) => { dr.art = e.target.value; drMerken("dropsArt", dr.art); drRender(); });

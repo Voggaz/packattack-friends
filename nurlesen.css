@@ -17,4 +17,4 @@
 /* Link-Generator */
 #lgZusammen, #lgAktualisieren, .lg-ok, .lg-stimmt, .lg-name-edit, #lgBereichNeu > .lg-neu { display: none !important; }
 .lg-st-knoepfe, .lg-feld input, [data-eql], [data-wert] { pointer-events: none; }
-.lg-link:placeholder-shown { visibility: hidden; }
+.lg-link:placeholder-shown, .lg-preis:placeholder-shown { visibility: hidden; }

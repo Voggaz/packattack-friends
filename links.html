@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PackAttack &amp; Friends – Link-Generator</title>
-<link rel="stylesheet" href="style.css?v=202612081543">
-<link rel="stylesheet" href="drops.css?v=202612081543">
-<link rel="stylesheet" href="kalender.css?v=202612081543">
+<link rel="stylesheet" href="style.css?v=202612081855">
+<link rel="stylesheet" href="drops.css?v=202612081855">
+<link rel="stylesheet" href="kalender.css?v=202612081855">
 <style>
   body { padding: 20px 24px 60px; }
   .lg-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
@@ -88,6 +88,8 @@
   .lg-kand { display: grid; grid-template-columns: 46px 1fr auto auto auto; gap: 6px; align-items: center; font-size: 12.5px; padding: 2px 0; }
   .lg-kand code { word-break: break-all; }
   .lg-kand .pz { color: var(--muted); font-size: 11.5px; text-align: right; }
+  .lg-sicher { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; font-size: 11px; white-space: nowrap; border: 1px solid currentColor; }
+  .lg-sicher-hoch { color: var(--ok); } .lg-sicher-mittel { color: var(--warn); } .lg-sicher-niedrig { color: var(--err); }
   /* Neue Aufmachung (06.12.): Leiste, Filter-Knöpfe, Produkt-Karten mit Fortschritt, Boxen als Tabelle */
   .lg-leiste { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
   .lg-leiste input { flex: 1 1 260px; }
@@ -136,14 +138,37 @@
   @media (max-width: 900px) { .lg-var2 { grid-template-columns: 1fr; } }
   @media (max-width: 640px) {
     .lg-link-zeile, .lg-vor-link { grid-template-columns: 1fr; } body { padding: 14px 16px 50px; } .lg-var { grid-template-columns: 1fr auto; } .lg-var-name { grid-column: 1 / -1; } }
+
+  /* ===== Neue Drops schlicht (08.12., Nutzer: nur dieser Teil im neuen Design): flache Zeilen, kurzer Status ===== */
+  #lgBereichNeu .lg-neu-body { padding: 14px 16px; }
+  #lgBereichNeu .lg-neu-zeile button { margin: 0; }
+  .lg-kw-auf { margin-top: 8px; }
+  .lg-kw-auf > summary { cursor: pointer; color: var(--primary); font-size: 13px; list-style: none; }
+  .lg-kw-auf > summary::-webkit-details-marker { display: none; }
+  .lg-kw-auf textarea { margin-top: 4px; }
+  #lgBereichNeu .lg-zwischen { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 26px 0 6px; }
+  .lg-ok-t { color: var(--ok); } .lg-offen-t { color: var(--warn); } .lg-grau-t { color: var(--muted); }
+  #lgNeuListe .lg-serie { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; }
+  #lgNeuListe .lg-serie > summary { display: grid; grid-template-columns: 14px 110px 1fr auto; gap: 10px; padding: 10px 4px; }
+  #lgNeuListe .lg-serie.lg-vbl > summary { grid-template-columns: 14px 1fr auto; }
+  #lgNeuListe .lg-vbl { margin-top: 22px !important; border-top: 1px solid var(--line) !important; }
+  #lgNeuListe .lg-serie > summary::before { font-size: 11px; }
+  #lgNeuListe .lg-serie > summary:hover { background: var(--hover); }
+  #lgNeuListe .lg-serie[open] { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin: 6px 0 10px; }
+  .lg-unter { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  #lgNeuListe .lg-dat { color: var(--muted); font-size: 13px; }
+  #lgNeuListe .lg-stat { text-align: right; font-size: 13px; white-space: nowrap; }
+  @media (max-width: 800px) { #lgNeuListe .lg-serie > summary { grid-template-columns: 14px 1fr auto; } #lgNeuListe .lg-dat { grid-column: 2 / -1; } }
 </style>
-<link rel="stylesheet" href="nurlesen.css?v=202612081543">
+<link rel="stylesheet" href="nurlesen.css?v=202612081855">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
-<nav class="fr-leiste"><b>PackAttack &amp; Friends</b><a href="index.html">Drops</a><a href="links.html" class="an">Link-Generator</a><span class="fr-stand">Stand: 08.12.2026 15:43 · nur zum Anschauen</span></nav>
+<nav class="fr-leiste"><b>PackAttack &amp; Friends</b><a href="index.html">Drops</a><a href="links.html" class="an">Link-Generator</a><span class="fr-stand">Stand: 08.12.2026 18:55 · nur zum Anschauen</span></nav>
 <div class="lg-kopf">
   <h2>🔗 Link-Generator</h2>
+  <div class="lg-region" title="Europa (de/es/fr/it.topps.com) und USA (www.topps.com) haben eigene Links, Preise, Kalender und ✓/✗ – gilt auch für die Drops-Seite">
+    <button data-shop="eu">Europa</button><button data-shop="us">USA</button></div>
   <span class="small" id="lgStand"></span>
   <span class="lg-rechts">
     <button id="lgZusammen" title="Alle eingetragenen Links mit Produkten und Keywords zusammenführen, Link-Struktur auswerten und als Wissen für Generator und Agenten speichern">🧩 Datenbank zusammenführen</button>
@@ -164,29 +189,28 @@
 <!-- NEUE DROPS -->
 <div id="lgBereichNeu" hidden>
   <div class="lg-neu">
-    <div class="lg-neu-body" style="padding-top:14px">
-      <p class="small">Produktname so eingeben, wie Topps/Cybersole ihn nennt (oder den Link der Topps-Vorstellungsseite einfügen, bei ganz neuen Seiten am besten mit der Überschrift davor).
-        Die Links werden aus der Wissensdatenbank der geprüften vergangenen Drops vorhergesagt – mehrere Kandidaten, sortiert nach
-        Wahrscheinlichkeit. Topps schaltet Seiten oft erst zur Drop-Zeit frei: vorher sind auch richtige Links noch „404“.</p>
+    <div class="lg-neu-body">
       <div class="lg-neu-zeile">
-        <input id="lgNeuName" placeholder="z. B. 2027 Topps Chrome Formula 1 – oder https://de.topps.com/pages/…">
-        <button id="lgNeuLos" class="primary">🔮 Links vorhersagen</button>
+        <input id="lgNeuName" placeholder="Produktname oder Topps-Link, z. B. 2027 Topps Chrome Formula 1"
+          title="Name so, wie Topps/Cybersole ihn nennt – oder den Link der Topps-Vorstellungsseite (bei ganz neuen Seiten am besten mit der Überschrift davor).
+Vorhergesagt wird aus den geprüften vergangenen Drops, mehrere Vorschläge nach Wahrscheinlichkeit. Topps schaltet Seiten oft erst zur Drop-Zeit frei: vorher sind auch richtige Links noch „404“.">
+        <button id="lgNeuLos" class="primary">🔮 Vorhersagen</button>
       </div>
-      <label class="small lg-kw-label" for="lgNeuKw">Cybersole-Keywords (Monitor-Inputs) – optional, je Zeile eine Box. Daraus wird erkannt,
-        welche Boxen es gibt (Hobby, Value, Mega, Jumbo, Hanger, Sealed Case); ohne Namen wird auch der Name daraus abgeleitet.</label>
-      <textarea id="lgNeuKw" rows="4" placeholder="26,topps,chrome,formula,1,hobby,-case,-jumbo&#10;26,topps,chrome,formula,1,mega,-case,-value&#10;26,topps,chrome,formula,1,value,-case,-mega"></textarea>
+      <details class="lg-kw-auf">
+        <summary>＋ Cybersole-Keywords dazu (optional)</summary>
+        <p class="small">Je Zeile eine Box. Daraus wird erkannt, welche Boxen es gibt (Hobby, Value, Mega, Jumbo, Hanger, Sealed Case); ohne Namen auch der Name.</p>
+        <textarea id="lgNeuKw" rows="4" placeholder="26,topps,chrome,formula,1,hobby,-case,-jumbo&#10;26,topps,chrome,formula,1,mega,-case,-value&#10;26,topps,chrome,formula,1,value,-case,-mega"></textarea>
+      </details>
       <div id="lgNeuErgebnis"></div>
     </div>
   </div>
-  <h3 class="lg-zwischen">Kommende Drops laut Cybersole</h3>
+  <h3 class="lg-zwischen">Kommende Drops</h3>
   <div id="lgNeuListe"></div>
 </div>
 
 <!-- VERGANGENE DROPS -->
 <div id="lgBereichVergangen">
 <div class="lg-leiste">
-  <div class="lg-region" title="Europa (de/es/fr/it.topps.com) und USA (www.topps.com) haben eigene Links, Preise und ✓/✗ – die Seite funktioniert in beiden gleich">
-    <button data-shop="eu">Europa</button><button data-shop="us">USA</button></div>
   <input id="lgSuche" type="search" placeholder="🔎 Suchen, z. B. Chrome Bundesliga">
   <select id="lgSport"></select>
   <div class="dr-seg lg-seg"><button data-ansicht="serie" class="an">Nach Serie</button><button data-ansicht="jahr">Nach Jahr</button><button data-ansicht="datum">Nach Datum</button></div>
@@ -197,10 +221,10 @@
 <div id="lgListe"><div class="lg-leer">Lade …</div></div>
 </div>
 <div id="lgToast"></div>
-<script>window.FREUNDE_STAND = "202612081543";</script>
-<script src="nurlesen.js?v=202612081543"></script>
-<script src="kalender.js?v=202612081543"></script>
-<script src="links.js?v=202612081543"></script>
+<script>window.FREUNDE_STAND = "202612081855";</script>
+<script src="nurlesen.js?v=202612081855"></script>
+<script src="kalender.js?v=202612081855"></script>
+<script src="links.js?v=202612081855"></script>
 
 </body>
 </html>

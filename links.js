@@ -10,11 +10,11 @@ const PRODUKT = "_produkt";
 const lg = { region: "eu", ohneBaseball: false, daten: null, offen: new Set(), ansicht: "serie", bereich: "vergangen", alleProdukte: [] };
 try {
   lg.ansicht = localStorage.getItem("lgAnsicht") || "serie";
-  lg.region = localStorage.getItem("lgRegion") || "eu";
+  lg.region = localStorage.getItem("paRegion") || localStorage.getItem("lgRegion") || "eu";  // gemeinsam mit der Drops-Seite
   lg.bereich = localStorage.getItem("lgBereich") || "vergangen";
   lg.offen = new Set(JSON.parse(localStorage.getItem("lgOffen") || "[]"));
 } catch { /* egal */ }
-const merken = () => { try { localStorage.setItem("lgAnsicht", lg.ansicht); localStorage.setItem("lgRegion", lg.region); localStorage.setItem("lgBereich", lg.bereich); localStorage.setItem("lgOffen", JSON.stringify([...lg.offen])); } catch { /* egal */ } };
+const merken = () => { try { localStorage.setItem("lgAnsicht", lg.ansicht); localStorage.setItem("lgRegion", lg.region); localStorage.setItem("paRegion", lg.region); localStorage.setItem("lgBereich", lg.bereich); localStorage.setItem("lgOffen", JSON.stringify([...lg.offen])); } catch { /* egal */ } };
 
 function toast(t) {
   const el = $("#lgToast");
@@ -234,9 +234,9 @@ function vbListe() {
   const erg = (vb) => (!vb.ergebnis ? (vb.release && vb.release <= heuteSv() ? "⏳ wird beim nächsten Aktualisieren geprüft" : "⏳ Release steht aus")
     : vb.ergebnis === "gleich" ? "✅ gleich" : vb.ergebnis === "weg" ? "⚠ Link weg" : "⚠ anders");
   const n = (x) => zeilen.filter((z) => z.vb.ergebnis === x).length;
-  return `<details class="lg-serie" data-key="vb-liste" ${lg.offen.has("vb-liste") ? "open" : ""}>
-    <summary><span class="lg-name">🛒 Vorbestellung vs. Release</span><span class="chip chip-grau">${zeilen.length} Links</span>
-      <span class="chip chip-gut">✅ ${n("gleich")} gleich</span><span class="chip chip-gelb">⚠ ${n("anders") + n("weg")} anders</span></summary>
+  return `<details class="lg-serie lg-vbl" data-key="vb-liste" ${lg.offen.has("vb-liste") ? "open" : ""}>
+    <summary><span class="lg-name">🛒 Vorbestellung vs. Release<span class="lg-unter">${zeilen.length} Links</span></span>
+      <span class="lg-stat"><span class="lg-ok-t">${n("gleich")} gleich</span> · <span class="lg-offen-t">${n("anders") + n("weg")} anders</span></span></summary>
     <div class="lg-body"><p class="small">Jede Kaufseite, die während der Vorbestellung gefunden wurde. Nach dem Release liest „🔄 Aktualisieren“ sie noch einmal und vergleicht.</p>
     <table class="lg-tab"><tr><th>Produkt</th><th>Box</th><th>Shop</th><th>Vorbestellung seit</th><th>Release</th><th>Vorbestell-Link</th><th>Ergebnis</th></tr>
     ${zeilen.map(({ p, v, r, vb }) => `<tr><td>${esc(p.name || p.titel)}</td><td>${esc(v)}</td><td>${r === "us" ? "🇺🇸 USA" : "🇪🇺 Europa"}</td>
@@ -446,8 +446,15 @@ function regionenZeigen(a) {
 
 // ---------- Neue Drops: Links aus der Wissensdatenbank vorhersagen ----------
 function kandidat(k, slug, variante, feld) {
+  if (k.bekannt) {  // schon vorhanden (eingetragen oder aus dem Release-Kalender) – keine Vorhersage
+    return `<div class="lg-kand"><span class="pz" style="color:var(--ok)">✓</span><a href="${esc(k.url)}" target="_blank" rel="noopener"><code>${esc(decodeURI(k.url))}</code></a>
+    <button class="mini kopie" data-kw="${esc(k.url)}" title="Link kopieren">📋</button>${laender(k.url) || "<span></span>"}<span class="small lg-grau">${esc(k.bekannt)}</span></div>`;
+  }
   const pz = k.wahrscheinlichkeit != null ? `${Math.round(k.wahrscheinlichkeit * 100)} %` : "";
-  return `<div class="lg-kand"><span class="pz" title="${esc(k.stil || "")}">${pz}</span><code>${esc(decodeURI(k.url))}</code>
+  // Sicherheit (nur am ersten Vorschlag): gemessen, wie oft solche Vorhersagen stimmen
+  const st = k.sicherheit_stufe, sich = st && k.sicherheit_treffer != null
+    ? ` <span class="lg-sicher lg-sicher-${esc(st)}" title="So sicher ist dieser Vorschlag (gemessen an früheren Drops): ${esc(st)}">● trifft etwa ${Math.max(1, Math.round(k.sicherheit_treffer / 10))} von 10</span>` : "";
+  return `<div class="lg-kand"><span class="pz" title="${esc(k.stil || "")}">${pz}</span><span><code>${esc(decodeURI(k.url))}</code>${sich}</span>
     ${k.sitemap ? '<span class="chip" title="Diese Kaufseite steht schon in der gespeicherten Topps-Liste (Sitemap)">📍 in Topps-Liste</span>' : ""}
     <button class="mini kopie" data-kw="${esc(k.url)}" title="Link kopieren">📋</button>
     ${laender(k.url) || `<a class="mini" href="${esc(k.url)}" target="_blank" rel="noopener" title="Ausprobieren">↗ US</a>`}
@@ -485,11 +492,14 @@ async function neuErzeugen() {
 const ohneKaufseite = (p) => /EQL|^nur /.test(p.verkauf || "") && !/Topps-Shop/.test(p.verkauf);
 // Schon eingetragene Links statt der Vorhersage anzeigen
 function mitBekannten(p) {
-  const da = (url) => [{ url, wahrscheinlichkeit: 1, stil: "schon eingetragen" }], l = p.links || {}, v = p.vorhersage;
-  const url = (l[PRODUKT] || {}).produktseite;
-  return { ...v, uebersicht: url ? da(url) : v.uebersicht,
+  const da = (url, bekannt = "vorhanden") => [{ url, bekannt }], l = p.links || {}, v = p.vorhersage, us = lg.region === "us";
+  // Übersichtsseite: eingetragene der gewählten Region, sonst aus dem Release-Kalender (steht ein Drop dort, gibt es die Seite schon)
+  const pe = l[PRODUKT] || {};
+  const url = us ? pe.produktseite_us || (istUS(pe.produktseite) ? pe.produktseite : "") : (pe.produktseite && !istUS(pe.produktseite) ? pe.produktseite : "");
+  const kal = ((us ? lg.daten.kalender_us : lg.daten.kalender) || []).find((t) => t.slug === p.slug && t.url && !t.nur && istUS(t.url) === us);
+  return { ...v, uebersicht: url ? da(url) : kal ? da(kal.url, "aus dem Release-Kalender") : v.uebersicht,
     varianten: v.varianten.map((x) => {  // eingetragener Link der gewählten Region (Europa/USA getrennt)
-      const e = l[x.variante] || {}, us = lg.region === "us";
+      const e = l[x.variante] || {};
       const hier = us ? e.kaufseite_us || (istUS(e.kaufseite) ? e.kaufseite : "") : (e.kaufseite && !istUS(e.kaufseite) ? e.kaufseite : "");
       return hier ? { ...x, hinweis: "", kandidaten: da(hier), [`kandidaten_${lg.region}`]: da(hier) } : x;
     }) };
@@ -499,18 +509,27 @@ const naechster = (p) => (p.kalender ? p.kalender.datum : p.drops.find((x) => x)
 function neuListe() {
   const neu = lg.alleProdukte.filter((p) => (p.neu || p.kalender) && !ohneKaufseite(p) && !(lg.ohneBaseball && ausgeblendet(p.sport, p.titel)))
     .sort((a, b) => naechster(a).localeCompare(naechster(b)));
-  $("#lgNeuListe").innerHTML = vbListe() + (!neu.length
+  $("#lgNeuListe").innerHTML = (!neu.length
     ? `<div class="lg-leer">Gerade sind keine kommenden Topps-Drops bekannt. Sobald neue im Kalender stehen (🔄 Aktualisieren), erscheinen sie hier mit vorhergesagten Links.</div>`
     : neu.map((p) => `<details class="lg-serie" data-key="n:${esc(p.slug)}" ${lg.offen.has(`n:${p.slug}`) ? "open" : ""}>
-        <summary><span class="lg-name">${esc(p.titel)}</span>${kommtChip(sicht(p))}${phaseChip(p)}<span class="chip chip-blau" title="${esc((p.kalender || {}).text || "")}">🗓 ${esc(datum(naechster(p)))}${p.kalender && p.kalender.zeit ? ` · ${esc(p.kalender.zeit)} Uhr` : ""}</span></summary>
-        <div class="lg-body">${p.vorhersage ? vorhersageBlock(mitBekannten(p), p.slug) : ""}</div></details>`).join(""));
+        <summary><span class="lg-dat" title="${esc((p.kalender || {}).text || "")}">${esc(datum(naechster(p)).slice(0, 6))}${p.kalender && p.kalender.zeit ? ` ${esc(p.kalender.zeit)}` : ""}</span>
+          <span class="lg-name">${esc(p.titel)}</span><span class="lg-stat">${neuStatus(p)}</span></summary>
+        <div class="lg-body">${p.vorhersage ? vorhersageBlock(mitBekannten(p), p.slug) : ""}</div></details>`).join(""))
+    + vbListe();  // Kontrolle Vorbestell-Link = Release-Link: ganz unten (Nutzer 08.12.)
+}
+// Kurzer Status eines kommenden Drops: Vorbestellung (Release fehlt) / Link da / kommt noch
+function neuStatus(p) {
+  const s = sicht(p), i = vbInfo(p);
+  if (i && i.rel && i.rel > heuteSv()) return `<span class="lg-offen-t" title="Vorbestellung seit ${esc(datum(i.seit))} · Release ${esc(datum(i.rel))} steht aus">🛒 Vorbestellung · Release ${esc(datum(i.rel).slice(0, 6))}</span>`;
+  if (kaufLinks(s) > 0) return `<span class="lg-ok-t" title="${kaufLinks(s)} von ${s.varianten.length} Boxen mit Kaufseite">✓ Link da</span>`;
+  return `<span class="lg-grau-t" title="Noch nicht erschienen – Links kommen noch">⏳ kommt noch</span>`;
 }
 // ---------- Release-Kalender oben (kalender.js, gleiche Aufmachung wie auf der Drops-Seite) ----------
 // Klick auf ein Produkt öffnet es wie unten in der Liste (eigener Merker „k:“, damit die Liste nicht mit aufklappt)
 function kalenderZeigen() {
   const je = new Map(lg.alleProdukte.map((p) => [p.slug, p]));
   const sport = $("#lgSport").value;
-  const termine = (lg.daten.kalender || []).map((t) => (je.has(t.slug) ? t : { ...t, slug: null }))
+  const termine = ((lg.region === "us" ? lg.daten.kalender_us : lg.daten.kalender) || []).map((t) => (je.has(t.slug) ? t : { ...t, slug: null }))
     .filter((t) => { const p = je.get(t.slug); return p ? (!sport || p.sport === sport) && !(!sport && lg.ohneBaseball && ausgeblendet(p.sport, p.titel)) : !sport; });
   $("#lgKalender").innerHTML = kalHtml(termine, {
     klasse: () => "lg-kal-prod",
@@ -540,7 +559,7 @@ async function laden() {
   $("#lgStand").textContent = `${lg.daten.serien.length} Serien · ${lg.alleProdukte.length} Produkte · ${varianten} Box-Varianten · `
     + `Links: ${kauf} Kaufseiten, ${ueb} Übersichtsseiten`
     + (lg.daten.stand ? ` · Cybersole ${datum(lg.daten.stand)} ${lg.daten.stand.slice(11, 16)}` : "");
-  auswertungZeigen(lg.daten.wissen);
+  // „Auswertung der Link-Struktur“ wird nicht mehr angezeigt (Nutzer 08.12.: braucht er nicht)
   kalenderZeigen();
   zeigen();
   neuListe();
@@ -600,7 +619,7 @@ $("#lgFilter").addEventListener("click", (e) => {
   zeigen();
 });
 // Baseball & WWE werden seit 06.12. wieder angezeigt (Nutzerwunsch), der Schalter ist entfernt
-$$(".lg-region button").forEach((b) => b.addEventListener("click", () => { lg.region = b.dataset.shop; merken(); kalenderZeigen(); zeigen(); }));
+$$(".lg-region button").forEach((b) => b.addEventListener("click", () => { lg.region = b.dataset.shop; merken(); kalenderZeigen(); zeigen(); neuListe(); }));
 $$(".lg-seg button").forEach((b) => b.addEventListener("click", () => { lg.ansicht = b.dataset.ansicht; merken(); zeigen(); }));
 document.addEventListener("toggle", (e) => {
   const d = e.target;
@@ -720,10 +739,7 @@ $("#lgZusammen").addEventListener("click", async () => {
   b.disabled = true;
   try {
     const a = await post("../api/links/zusammenfuehren");
-    auswertungZeigen(a);
-    $("#lgAuswertung").open = true;
-    $("#lgAuswertung").scrollIntoView({ behavior: "smooth" });
-    toast("Datenbank zusammengeführt");
+    toast(`Datenbank zusammengeführt${a && a.links ? ` – ${a.links} Links ausgewertet` : ""}`);
   } catch (err) { toast(err.message); }
   b.disabled = false;
 });

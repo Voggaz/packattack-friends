@@ -13,6 +13,8 @@ const KAL_SPORT = [[/formula|f1|formel/i, "🏎"], [/basketball|nba|hoops/i, "�
 const kalEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kalIso = (d) => d.toLocaleDateString("sv");
 const kalTag = (iso) => new Date(iso + "T12:00:00");
+// Kalender auf-/zugeklappt: merkt sich die Seite (gilt für Drops-Seite und Link-Generator)
+const kalOffen = () => { try { return localStorage.getItem("kalOffen") !== "0"; } catch { return true; } };
 const kalTagName = (iso) => kalTag(iso).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
 function kalWann(t) {  // linke Spalte: Countdown (unter 24 h) oder Tag + Uhrzeit
@@ -29,7 +31,7 @@ function kalEintrag(t, opt) {
   const symbol = (KAL_SPORT.find(([re]) => re.test(`${t.name} ${t.slug || ""}`)) || [])[1];
   const bild = t.bild ? `<img src="${kalEsc(t.bild)}" alt="" loading="lazy">` : `<span class="kal-ohne-bild">${symbol}</span>`;
   const schilder = [t.art === "vorbestellung" ? `<span class="kal-schild">Vorbestellung</span>` : "",
-    t.eql ? `<span class="kal-schild eql">EQL-Verlosung</span>` : "", t.us ? `<span class="kal-schild us">nur USA</span>` : "",
+    t.eql ? `<span class="kal-schild eql">EQL-Verlosung</span>` : "", t.nur ? `<span class="kal-schild us">nur ${kalEsc(t.nur)}</span>` : "",
     t.quelle === "datenbank" ? `<span class="kal-schild grau" title="Topps hat den Termin (noch) nicht im Kalender – Datum aus der Datenbank">laut Datenbank</span>` : ""].join("");
   const knopf = t.url ? `<a class="kal-knopf" href="${kalEsc(t.url)}" target="_blank" rel="noopener">Topps-Seite ↗</a>` : "";
   const zeile = `<span class="kal-wann">${kalWann(t)}</span><span class="kal-bild">${bild}</span>
@@ -62,12 +64,12 @@ function kalHtml(termine, opt = {}) {
   const liste = termine.length ? [...tage].map(([tag, xs]) => `<section class="kal-tagblock" data-tag="${tag}">
       <h3>${kalEsc(kalTagName(tag))}${tag === heute ? " <small>heute</small>" : ""}</h3>${xs.map((t) => kalEintrag(t, opt)).join("")}</section>`).join("")
     : `<div class="kal-leer">Keine kommenden Drops bekannt – oben auf „Aktualisieren“ klicken.</div>`;
-  return `<div class="kal">
-    <div class="kal-kopf"><h2>Release Kalender</h2><small>*Daten können sich ändern · Termine von Topps (Europa, sonst USA) und aus der Datenbank</small></div>
+  return `<details class="kal"${kalOffen() ? " open" : ""}>
+    <summary class="kal-kopf"><h2>Release Kalender <span class="kal-zahl">${termine.length}</span></h2><small>*Daten können sich ändern · Termine von Topps (Europa, sonst USA) und aus der Datenbank</small></summary>
     <div class="kal-leiste"><b class="kal-monat">${kalEsc(start.toLocaleDateString("de-DE", { month: "short", year: "numeric" }))}</b>
       <span class="kal-pfeile"><button class="kal-pfeil" data-schritt="-1" title="Zurück">‹</button><button class="kal-pfeil" data-schritt="1" title="Weiter">›</button></span></div>
     <div class="kal-streifen">${streifen}</div>
-    <div class="kal-liste">${liste}</div></div>`;
+    <div class="kal-liste">${liste}</div></details>`;
 }
 
 function kalUhr(wurzel) {  // Countdown „Beginnt in hh:mm:ss“ jede Sekunde
@@ -104,6 +106,9 @@ function kalBinden(wurzel) {
     if (!s.classList || !s.classList.contains("kal-streifen")) return;
     const erster = [...s.children].find((b) => b.offsetLeft + b.offsetWidth > s.scrollLeft);
     if (erster) s.closest(".kal").querySelector(".kal-monat").textContent = erster.dataset.monat;
+  }, true);
+  wurzel.addEventListener("toggle", (e) => {  // auf-/zuklappen merken (nur der ganze Kalender, nicht die Einträge)
+    if (e.target.classList && e.target.classList.contains("kal")) try { localStorage.setItem("kalOffen", e.target.open ? "1" : "0"); } catch { /* egal */ }
   }, true);
   const uhr = setInterval(() => { if (!document.body.contains(wurzel)) clearInterval(uhr); else kalUhr(wurzel); }, 1000);
   kalUhr(wurzel);

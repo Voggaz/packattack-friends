@@ -17,6 +17,9 @@ body.nur-drops main { padding-top: 8px; }
 .dr-seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .dr-seg button { background: transparent; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
 .dr-seg button.an { background: var(--primary); color: var(--primary-text); }
+.dr-region { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.dr-region button { background: transparent; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+.dr-region button.an { background: var(--primary); color: var(--primary-text); }
 .dr-werkzeuge select, .dr-werkzeuge input[type=search] { height: 36px; }
 .dr-werkzeuge input[type=search] { flex: 1; min-width: 180px; }
 .dr-werkzeuge .dr-rechts { margin-left: auto; display: flex; gap: 6px; }
