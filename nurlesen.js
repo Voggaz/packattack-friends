@@ -38,8 +38,9 @@ window.NUR_LESEN = true;
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
 
-// Seitenleiste auf dem Handy: ☰ klappt auf/zu, Klick auf einen Menüpunkt oder daneben schließt sie
+// Seitenleiste wie im HQ: ☰ klappt sie ein/aus (gemerkt)
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".fr-menue")) document.body.classList.toggle("fr-offen");
-  else if (e.target.closest(".fr-side a") || !e.target.closest(".fr-side")) document.body.classList.remove("fr-offen");  // auch Klick daneben schließt
+  if (!e.target.closest(".fr-menue")) return;
+  const zu = document.body.classList.toggle("fr-zu");
+  try { localStorage.setItem("frSeiteZu", zu ? "1" : "0"); } catch { /* egal */ }
 });
