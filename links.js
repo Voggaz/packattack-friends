@@ -520,6 +520,8 @@ function neuListe() {
 // Kurzer Status eines kommenden Drops: Vorbestellung (Release fehlt) / Link da / kommt noch
 function neuStatus(p) {
   const s = sicht(p), i = vbInfo(p);
+  if (p.kalender && kalNeuesProdukt(p.kalender, [...(p.drops || []), p.release]))
+    return `<span class="lg-offen-t" title="Topps nennt im Kalender kein Jahr („${esc(p.kalender.name)}“) und dieses Produkt ist schon früher erschienen – wohl ein neues Produkt auf derselben Topps-Seite. Bild bei Topps ansehen.">⚠ neues Produkt? prüfen</span>`;
   if (i && i.rel && i.rel > heuteSv()) return `<span class="lg-offen-t" title="Vorbestellung seit ${esc(datum(i.seit))} · Release ${esc(datum(i.rel))} steht aus">🛒 Vorbestellung · Release ${esc(datum(i.rel).slice(0, 6))}</span>`;
   if (kaufLinks(s) > 0) return `<span class="lg-ok-t" title="${kaufLinks(s)} von ${s.varianten.length} Boxen mit Kaufseite">✓ Link da</span>`;
   return `<span class="lg-grau-t" title="Noch nicht erschienen – Links kommen noch">⏳ kommt noch</span>`;
@@ -534,6 +536,7 @@ function kalenderZeigen() {
   $("#lgKalender").innerHTML = kalHtml(termine, {
     klasse: () => "lg-kal-prod",
     mehr: "Links ansehen",
+    verdacht: (t) => { const p = je.get(t.slug); return p && kalNeuesProdukt(t, [...(p.drops || []), p.release]); },
     name: (t) => (je.get(t.slug) || {}).name || t.name,
     zusatz: (t) => { const p = je.get(t.slug); if (!p) return ""; const s = sicht(p);
       return `<small class="lg-grau">🔗 ${kaufLinks(s)}/${s.varianten.length} Kaufseiten ${lg.region === "us" ? "USA" : "Europa"}</small>`; },

@@ -204,6 +204,7 @@ function drKalender(prods) {
   return kalHtml(termine, {
     klasse: () => "dr-prod kal-prod",
     name: (t) => (je.get(t.slug) ? drName(je.get(t.slug)) : t.name),
+    verdacht: (t) => { const p = je.get(t.slug); return p && kalNeuesProdukt(t, [...(p.releases || []).map((r) => r.datum), p.release]); },
     zusatz: (t) => { const p = je.get(t.slug); return p && p.verkauf ? `<small class="dr-verkauf">🛒 ${esc(p.verkauf)}</small>` : ""; },
   });
 }
