@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>📈 Drops – PackAttack</title>
+<link rel="stylesheet" href="style.css?v=202612081357">
+<link rel="stylesheet" href="drops.css?v=202612081357">
+<link rel="stylesheet" href="kalender.css?v=202612081357">
+<link rel="stylesheet" href="nurlesen.css?v=202612081357">
+</head>
+<body class="nur-drops">
+<nav class="fr-leiste"><b>📈 PackAttack Drops</b><a href="index.html" class="an">Drops</a><a href="links.html">Link-Generator</a><span class="fr-stand">Stand: 08.12.2026 13:57 · nur zum Anschauen</span></nav>
+<main>
+<section id="view-drops">
+    <div class="dr-kopf">
+      <h2>📈 Drops</h2>
+      <div class="dr-werkzeuge">
+        <div class="dr-seg">
+          <button data-ansicht="datum" class="an">Produkte</button>
+          <button data-ansicht="handel">Value / Mega</button>
+          <button data-ansicht="meine">Meine Ergebnisse</button>
+        </div>
+        <input id="drSuche" type="search" placeholder="Suchen, z. B. Chrome Bundesliga 2025">
+        <select id="drArt" title="Produktart"></select>
+        <select id="drSport" title="Sportart"></select>
+        <button id="drAktualisieren" title="Neue Produkte und Kauflinks suchen">🔄 Aktualisieren</button>
+        <details class="dr-menue"><summary title="Mehr">⋯</summary><div>
+          <span class="dr-stand" id="drStand"></span>
+          <button id="drAlles" title="Alle Produkte aller Quellen neu laden (ca. 15–20 Minuten)">🔄 Gründlich aktualisieren</button>
+          <button id="drToppsSeite" title="Gespeicherte Seite topps.com/pages/odds (Strg+S) hochladen – neue Topps-Odds-PDFs werden geladen">📄 Topps-Odds-Seite hochladen</button>
+          <input type="file" id="drToppsDatei" accept=".html,.htm,text/html" hidden>
+        </div></details>
+      </div>
+      <div class="dr-lauf" id="drLauf" hidden><span id="drLaufText"></span><div class="bar"><div id="drLaufBar"></div></div></div>
+    </div>
+    <div id="drDatum"><div class="dr-leer">Lade …</div></div>
+    <div id="drHandelTeil" hidden>
+      <div class="dr-empf-zeile">
+        <input id="drEmpfEingabe" type="search" placeholder="Neues Produkt mit Jahr oder Topps-Link einfügen, z. B. Topps Chrome Bundesliga 2026-27">
+        <button id="drEmpfOk" title="Bewertet Value- und Mega-Boxen anhand der Odds und der Vorjahre">💡 Empfehlung</button>
+      </div>
+      <div id="drEmpf" class="dr-empf" hidden></div>
+      <div id="drHandel"></div>
+    </div>
+    <div id="drMeine" hidden></div>
+    <dialog id="abDialog" class="dr-dialog ab-dialog">
+      <h3>Drops aktualisieren</h3>
+      <div id="abQuellen"></div>
+      <p id="abHilfe" class="ab-fehler" hidden>Der Topps-Tab meldet sich nicht. Einmal einrichten:
+        <a href="static/packattack-topps.user.js" target="_blank">Topps-Skript in Chrome installieren oder aktualisieren</a> und bei der Erweiterung Tampermonkey unter „Details“ den Schalter „Nutzerscripts zulassen“ einschalten. Danach den Topps-Tab neu laden.</p>
+      <div class="dr-dialog-knoepfe">
+        <button id="abAbbrechen" hidden>Abbrechen</button>
+        <button id="abZu">Schließen</button>
+        <button id="abLos" class="primary">Jetzt aktualisieren</button>
+      </div>
+      <div id="abErgebnis" class="ab-liste"></div>
+      <details id="abKommendeTeil"><summary>Kommende Produkte: Gibt es schon Kauflinks?</summary><div id="abKommende" class="ab-liste"></div></details>
+    </dialog>
+    <dialog id="drZuordDialog" class="dr-dialog">
+      <h3>Lager-Box zuordnen</h3>
+      <p class="small" id="drZuordName"></p>
+      <label class="small">Zu welchem Produkt gehört die Box?
+        <input id="drZuordEingabe" list="drZuordListe" placeholder="tippen, z. B. 2025/26 Chrome Bundesliga"></label>
+      <datalist id="drZuordListe"></datalist>
+      <div class="dr-dialog-knoepfe">
+        <button id="drZuordAuto" title="Eigene Zuordnung entfernen">automatisch</button>
+        <button id="drZuordAbbrechen">Abbrechen</button>
+        <button id="drZuordOk" class="primary">Speichern</button>
+      </div>
+    </dialog>
+  </section>
+</main>
+<div id="toast" hidden></div>
+<script>window.FREUNDE_STAND = "202612081357";</script>
+<script src="nurlesen.js?v=202612081357"></script>
+<script src="drops-helfer.js?v=202612081357"></script>
+<script src="kalender.js?v=202612081357"></script>
+<script src="drops.js?v=202612081357"></script>
+<script>guard(dropsLaden)();</script>
+</body>
+</html>

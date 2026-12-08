@@ -1,0 +1,110 @@
+"use strict";
+// ============================================================================================================
+// Release-Kalender im Stil von de.topps.com/release-calendar: Datumsstreifen mit Punkten, darunter die Drops nach Tagen.
+// Eigenständig (eigene Helfer), damit Drops-Seite UND Link-Generator ihn nutzen können.
+//   kalHtml(termine, opt)  -> HTML.  termine = /api/drops -> kalender [{datum, zeit, name, art, bild, eql, us, slug, url, quelle}]
+//     opt.klasse(t)  -> CSS-Klasse(n) des aufklappbaren Eintrags (nur bei Terminen mit slug; z. B. "dr-prod")
+//     opt.zusatz(t)  -> HTML unter dem Namen (z. B. Verkaufsort), opt.name(t) -> angezeigter Name, opt.mehr = Text zum Aufklappen
+//   kalBinden(wurzel)      -> Klicks im Datumsstreifen, Blättern und Countdown (einmal je Wurzel-Element aufrufen)
+// ============================================================================================================
+const KAL_TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const KAL_SPORT = [[/formula|f1|formel/i, "🏎"], [/basketball|nba|hoops/i, "🏀"], [/football|nfl/i, "🏈"], [/baseball|mlb|bowman/i, "⚾"],
+  [/wwe|ufc|aew/i, "🥊"], [/tennis/i, "🎾"], [/star wars|marvel|disney|pokemon|kaws|jennie/i, "✨"], [/./, "⚽"]];
+const kalEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const kalIso = (d) => d.toLocaleDateString("sv");
+const kalTag = (iso) => new Date(iso + "T12:00:00");
+const kalTagName = (iso) => kalTag(iso).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+
+function kalWann(t) {  // linke Spalte: Countdown (unter 24 h) oder Tag + Uhrzeit
+  if (t.zeit) {
+    const ms = new Date(`${t.datum}T${t.zeit}:00`) - Date.now();
+    if (ms > 0 && ms < 864e5) return `<span class="kal-countdown" data-ziel="${kalEsc(`${t.datum}T${t.zeit}:00`)}"></span>`;
+  }
+  const tag = kalTag(t.datum).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  return `${kalEsc(tag)}${t.zeit ? ` um ${kalEsc(t.zeit)} Uhr` : ""}`;
+}
+
+function kalEintrag(t, opt) {
+  const name = (opt.name && opt.name(t)) || t.name;
+  const symbol = (KAL_SPORT.find(([re]) => re.test(`${t.name} ${t.slug || ""}`)) || [])[1];
+  const bild = t.bild ? `<img src="${kalEsc(t.bild)}" alt="" loading="lazy">` : `<span class="kal-ohne-bild">${symbol}</span>`;
+  const schilder = [t.art === "vorbestellung" ? `<span class="kal-schild">Vorbestellung</span>` : "",
+    t.eql ? `<span class="kal-schild eql">EQL-Verlosung</span>` : "", t.us ? `<span class="kal-schild us">nur USA</span>` : "",
+    t.quelle === "datenbank" ? `<span class="kal-schild grau" title="Topps hat den Termin (noch) nicht im Kalender – Datum aus der Datenbank">laut Datenbank</span>` : ""].join("");
+  const knopf = t.url ? `<a class="kal-knopf" href="${kalEsc(t.url)}" target="_blank" rel="noopener">Topps-Seite ↗</a>` : "";
+  const zeile = `<span class="kal-wann">${kalWann(t)}</span><span class="kal-bild">${bild}</span>
+    <span class="kal-text">${schilder ? `<span class="kal-schilder">${schilder}</span>` : ""}<span class="kal-name">${kalEsc(name)}</span>
+      ${(opt.zusatz && opt.zusatz(t)) || ""}${t.slug ? `<small class="kal-mehr">${kalEsc(opt.mehr || "Chancen & Boxen ansehen")}</small>` : ""}</span>${knopf}`;
+  if (!t.slug) return `<div class="kal-eintrag">${zeile}</div>`;
+  const klasse = (opt.klasse && opt.klasse(t)) || "";
+  return `<details class="kal-eintrag ${kalEsc(klasse)}" data-slug="${kalEsc(t.slug)}"><summary>${zeile}</summary>
+    <div class="dr-p-body kal-body"></div></details>`;
+}
+
+function kalHtml(termine, opt = {}) {
+  const heute = kalIso(new Date());
+  const tage = new Map();
+  for (const t of termine) {
+    if (!tage.has(t.datum)) tage.set(t.datum, []);
+    tage.get(t.datum).push(t);
+  }
+  // Datumsstreifen: ab vorgestern drei Wochen (wie Topps), weiter mit ‹ ›
+  const start = kalTag(heute);
+  start.setDate(start.getDate() - 2);
+  let streifen = "";
+  for (let i = 0; i < 56; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const iso = kalIso(d), n = (tage.get(iso) || []).length;
+    streifen += `<button class="kal-tag${n ? " hat" : ""}${iso === heute ? " heute" : ""}" data-tag="${iso}" data-monat="${kalEsc(d.toLocaleDateString("de-DE", { month: "short", year: "numeric" }))}" ${n ? "" : "disabled"}>
+      <small>${KAL_TAGE[d.getDay()]}</small><b>${d.getDate()}</b><i>${"•".repeat(Math.min(n, 4))}</i></button>`;
+  }
+  const liste = termine.length ? [...tage].map(([tag, xs]) => `<section class="kal-tagblock" data-tag="${tag}">
+      <h3>${kalEsc(kalTagName(tag))}${tag === heute ? " <small>heute</small>" : ""}</h3>${xs.map((t) => kalEintrag(t, opt)).join("")}</section>`).join("")
+    : `<div class="kal-leer">Keine kommenden Drops bekannt – oben auf „Aktualisieren“ klicken.</div>`;
+  return `<div class="kal">
+    <div class="kal-kopf"><h2>Release Kalender</h2><small>*Daten können sich ändern · Termine von Topps (Europa, sonst USA) und aus der Datenbank</small></div>
+    <div class="kal-leiste"><b class="kal-monat">${kalEsc(start.toLocaleDateString("de-DE", { month: "short", year: "numeric" }))}</b>
+      <span class="kal-pfeile"><button class="kal-pfeil" data-schritt="-1" title="Zurück">‹</button><button class="kal-pfeil" data-schritt="1" title="Weiter">›</button></span></div>
+    <div class="kal-streifen">${streifen}</div>
+    <div class="kal-liste">${liste}</div></div>`;
+}
+
+function kalUhr(wurzel) {  // Countdown „Beginnt in hh:mm:ss“ jede Sekunde
+  const els = wurzel.querySelectorAll(".kal-countdown");
+  els.forEach((el) => {
+    const ms = new Date(el.dataset.ziel) - Date.now();
+    if (ms <= 0) { el.textContent = "Jetzt verfügbar"; el.classList.add("los"); return; }
+    const s = Math.floor(ms / 1000), z = (x) => String(x).padStart(2, "0");
+    el.textContent = `Beginnt in ${z(Math.floor(s / 3600))}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}`;
+  });
+  return els.length;
+}
+
+function kalBinden(wurzel) {
+  wurzel.addEventListener("click", (e) => {
+    const tag = e.target.closest(".kal-tag");
+    if (tag && !tag.disabled) {
+      wurzel.querySelectorAll(".kal-tag.an").forEach((b) => b.classList.remove("an"));
+      tag.classList.add("an");
+      const block = wurzel.querySelector(`.kal-tagblock[data-tag="${tag.dataset.tag}"]`);
+      if (block) block.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const knopf = e.target.closest(".kal-knopf");
+    if (knopf) { e.preventDefault(); window.open(knopf.href, "_blank", "noopener"); return; }  // Link öffnen, Eintrag nicht aufklappen
+    const pfeil = e.target.closest(".kal-pfeil");
+    if (pfeil) {
+      const s = pfeil.closest(".kal").querySelector(".kal-streifen");
+      s.scrollBy({ left: +pfeil.dataset.schritt * s.clientWidth * 0.9, behavior: "smooth" });
+    }
+  });
+  wurzel.addEventListener("scroll", (e) => {  // Monat über dem Streifen mitführen
+    const s = e.target;
+    if (!s.classList || !s.classList.contains("kal-streifen")) return;
+    const erster = [...s.children].find((b) => b.offsetLeft + b.offsetWidth > s.scrollLeft);
+    if (erster) s.closest(".kal").querySelector(".kal-monat").textContent = erster.dataset.monat;
+  }, true);
+  const uhr = setInterval(() => { if (!document.body.contains(wurzel)) clearInterval(uhr); else kalUhr(wurzel); }, 1000);
+  kalUhr(wurzel);
+}
