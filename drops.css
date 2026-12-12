@@ -210,6 +210,7 @@ table.dr-h { width: 100%; border-collapse: collapse; }
 .ab-q small { display: block; color: var(--muted); font-size: 12.5px; }
 .ab-q em { font-style: normal; font-size: 13px; color: var(--muted); max-width: 45%; text-align: right; }
 .ab-fehler { color: var(--mittel); font-size: 13.5px; }
+.ab-abbruch { color: var(--rot); font-weight: 600; font-size: 14px; border: 1px solid var(--rot); border-radius: 8px; padding: 8px 10px; }
 .ab-liste h3 { margin: 18px 0 4px; }
 .ab-liste h4 { margin: 14px 0 4px; }
 .ab-liste ul { list-style: none; margin: 0; padding: 0; }

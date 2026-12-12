@@ -589,6 +589,7 @@ async function aktualisieren() {
     if ((shop || us || odds) && !topps || q.includes("cybersole") && !cyber) toast("Chrome hat ein Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.", true);
   }
   b.disabled = true;
+  if (window.paFortschrittZeigen) window.paFortschrittZeigen();  // Fortschritt unten rechts immer zeigen (auch wenn vorher geschlossen)
   for (let i = 0; i < 1080; i++) {  // bis zu 3 Stunden (Topps: 30 s Pause je Seite)
     await new Promise((r) => setTimeout(r, i ? 10000 : 3000));
     try { stand = await fetch("../api/drops/abgleich").then((r) => r.json()); } catch { continue; }  // HQ kurz weg
@@ -598,7 +599,8 @@ async function aktualisieren() {
     if (!stand.ergebnis.laeuft) break;
   }
   await laden();
-  toast("Aktualisiert");
+  const abbruch = (stand.ergebnis.lauf || {}).abbruch;
+  toast(abbruch ? "⚠ Abgebrochen – Grund im Fenster unten rechts" : "Aktualisiert");
   b.disabled = false;
   b.textContent = "🔄 Aktualisieren";
 }
