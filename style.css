@@ -107,6 +107,9 @@ textarea { width: 100%; }
 .card.ausverkauft { border-color: rgba(76, 195, 138, .45); background: linear-gradient(0deg, rgba(76, 195, 138, .05), rgba(76, 195, 138, .05)), var(--panel); }
 .verkauft-info { background: rgba(76, 195, 138, .1); border: 1px solid rgba(76, 195, 138, .3); border-radius: 8px;
   padding: 5px 8px; margin: 6px 0; color: var(--text); }
+.verkauft-knopf { display: block; text-align: center; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;
+  color: #9dbbff; background: rgba(91, 141, 239, .16); border: 1px solid rgba(91, 141, 239, .5); }
+.verkauft-knopf:hover { background: rgba(91, 141, 239, .3); }
 button.mini { padding: 3px 8px; font-size: 11px; margin-top: 4px; }
 .fx-label { flex-basis: 100%; font-size: 11px; color: var(--ok); }
 .fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; align-content: start; }
@@ -234,6 +237,8 @@ details.aspects textarea { font-family: ui-monospace, Consolas, monospace; font-
 /* Einzel- oder Mehrfachangebot: deutlich an jeder Karte + Regel-Leiste über der Liste */
 .modus { display: inline-flex; flex-direction: column; gap: 2px; padding: 6px 10px; margin-bottom: 8px; border-radius: 8px;
   font-size: 13px; font-weight: 700; border: 1px solid transparent; }
+.numbered { display: table; padding: 5px 10px; margin-bottom: 8px; border-radius: 8px; font-size: 13px; font-weight: 700;
+  letter-spacing: .04em; background: #e5b454; color: #1b1503; }
 .modus span { font-size: 11px; font-weight: 400; color: var(--text-2); }
 .modus.m-multi { background: rgba(91, 141, 239, .16); border-color: rgba(91, 141, 239, .5); color: #9dbbff; }
 .modus.m-single { background: rgba(76, 195, 138, .14); border-color: rgba(76, 195, 138, .5); color: #7fe0b0; }
