@@ -285,3 +285,22 @@ details.aspects textarea { font-family: ui-monospace, Consolas, monospace; font-
 .verkauft-box > summary .cnt { margin-left: 4px; }
 .verkauft-box[open] > summary { border-bottom: 1px solid var(--line); }
 .verkauft-box > .card { margin: 10px; }
+
+/* Fotos durch Scans ersetzen */
+#scans { position: fixed; inset: 0; background: var(--bg); color: var(--text); z-index: 8; display: flex; flex-direction: column; }
+#scans[hidden] { display: none; }
+.sc-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.sc-top button { margin-left: auto; font-size: 20px; }
+.sc-inhalt { overflow: auto; padding: 10px 16px 40px; }
+.sc-knopf { display: inline-block; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: var(--primary); color: var(--primary-text); }
+.sc-stand { margin: 8px 0; font-weight: 600; }
+.sc-zeile { display: grid; grid-template-columns: 30px minmax(190px, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px; margin: 8px 0;
+  background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--ok); border-radius: 10px; }
+.sc-zeile.pruefen { border-left-color: var(--warn); }
+.sc-zeile input[type=checkbox] { width: 20px; height: 20px; }
+.sc-zeile select { max-width: 100%; margin-top: 6px; }
+.sc-bilder { display: flex; gap: 8px; align-items: center; }
+.sc-bilder figure { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+.sc-bilder img { height: 170px; min-width: 110px; max-width: 200px; object-fit: contain; display: block; cursor: zoom-in; }
+.sc-warn { color: var(--warn); font-size: 13px; margin-top: 4px; }
+@media (max-width: 900px) { .sc-zeile { grid-template-columns: 30px 1fr; } .sc-bilder { grid-column: 1 / -1; overflow-x: auto; } }
