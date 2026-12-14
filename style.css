@@ -66,6 +66,7 @@ textarea { width: 100%; }
 .versand-top a { color: var(--primary); }
 .checkbox-zeile { flex-direction: row !important; align-items: center; gap: 8px !important; }
 .batchbar #batchName { flex: 1; min-width: 200px; max-width: 360px; }
+.batchbar #batchGehoert { width: 150px; }
 
 /* Startseite: Vorgaben */
 .preset { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 20px;
