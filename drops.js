@@ -238,7 +238,7 @@ function drBoxZeile(p, b) {
 function drInhalt(p) {
   const nz = p.notiz || {}, t = p.tipp;
   const link = (u, n) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>` : "");
-  const links = [link(drUS() ? drUSAdresse(p.topps_seite) : p.topps_seite, "Topps-Seite"), link(p.checkliste, "Checkliste"), link(p.odds_pdf || p.url_topps, "Odds")].filter(Boolean).join("");
+  const links = [link(drUS() ? drUSAdresse(p.topps_seite) : p.topps_seite, "Topps-Seite"), link(p.checkliste, "Checkliste"), link((p.quellen || []).includes("collectosk") && p.url, "collectosk"), link(p.odds_pdf || p.url_topps, "Odds")].filter(Boolean).join("");
   const boxNotizen = p.boxen.map((b) => drBoxName(p, b)).map((n) => {
     const x = (nz.boxen || {})[n] || {};
     return `<div class="dr-bn"><span>${esc(n)}</span>${drSterne(p.slug, n, x.sterne)}<input class="dr-notiz" data-slug="${esc(p.slug)}" data-box="${esc(n)}" value="${esc(x.notiz || "")}" placeholder="Notiz …"></div>`;
