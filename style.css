@@ -90,6 +90,7 @@ textarea { width: 100%; }
 
 .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 28px; text-align: center; background: var(--panel);
   margin: 8px 0 16px; transition: border-color .15s, background .15s; }
+.upload-modus { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .drop.over { border-color: var(--primary); background: var(--chip); }
 .drop p { margin: 0 0 4px; }
 
@@ -134,12 +135,19 @@ details.aspects textarea { font-family: ui-monospace, Consolas, monospace; font-
 /* Angebote */
 .group { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
   box-shadow: var(--shadow); }
-.group h3 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+.group h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.group > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::after { content: "▾ ausklappen"; margin-left: auto; font-size: 12px; font-weight: 400; color: var(--muted); }
+.group[open] > summary::after { content: "▴ einklappen"; }
+.group[open] > summary { margin-bottom: 12px; }
+.group h4.mg-karten { margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .group .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .group input.title { flex: 1; min-width: 320px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
 .chip { background: var(--chip); color: var(--text-2); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-.uebersicht-row { display: flex; gap: 12px; align-items: center; }
+.uebersicht-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.uebersicht-row > div { flex: 1 1 320px; } .uebersicht-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .uebersicht { height: 140px; border-radius: 6px; border: 1px solid var(--border, #ddd); background: #f5f5f5; display: block; }
 .warn { color: var(--warn); } .ok { color: var(--ok); } .err { color: var(--err); }
 
