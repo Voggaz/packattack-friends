@@ -3,4 +3,4 @@
 Drops-Datenbank und Link-Generator als Nur-Lese-Fassung.
 Wird automatisch aus dem PackAttack HQ erzeugt – hier nichts von Hand ändern.
 
-Stand: 14.12.2026 18:53
+Stand: 16.12.2026 23:44
