@@ -83,7 +83,16 @@ function drAnkaufChip(a) {
 
 // ---------- Laden ----------
 async function dropsLaden() {
-  dr.daten = await api("GET", "api/drops");
+  try {
+    dr.daten = await api("GET", "api/drops");
+  } catch (e) {
+    if (dr.daten) throw e;  // schon etwas zu sehen -> nur melden
+    // erstes Laden fehlgeschlagen: Grund zeigen statt leer zu bleiben, alle 5 s neu versuchen
+    $("#drDatum").innerHTML = `<div class="dr-leer">⚠ Die Drops konnten nicht geladen werden (${esc(e.message)}). Nächster Versuch in 5 Sekunden …</div>`;
+    clearTimeout(dr.timer);
+    dr.timer = setTimeout(guard(dropsLaden), 5000);
+    return;
+  }
   dr.handel = null;
   drRender();
   const l = dr.daten.lauf || {};
@@ -145,7 +154,8 @@ function drFilter() {
   return dr.daten.produkte.filter((p) => drSportPasst(p, sport) && (!art || p.art === art)
     && drPasst(`${p.titel} ${p.topps_name || ""} ${p.serie} ${p.familie} ${p.art} ${p.saison} ${p.sport}`));
 }
-const drName = (p) => p.topps_name || p.titel.replace(/\bTOPPS\b/, "Topps").replace(/\s+(Soccer|Racing|Trading)?\s*Cards$/i, "");
+// Name immer von Topps; nennt Topps dort kein Jahr, steht die Saison davor (sonst wären zwei Jahrgänge nicht zu unterscheiden)
+const drName = (p) => (p.topps_name && !/\b20\d\d|\b\d\d\/\d\d\b/.test(p.topps_name) ? `${p.saison || p.jahr} ${p.topps_name}` : p.topps_name) || p.titel.replace(/\bTOPPS\b/, "Topps").replace(/\s+(Soccer|Racing|Trading)?\s*Cards$/i, "");
 // Datum der Zeile = Release laut Datenbank (Topps-Seite/Kaufseite); der erste Cybersole-Drop ist meist nur der Vorbestellstart
 const drErsterDrop = (p) => ((p.releases || []).length ? p.releases.map((r) => r.datum).sort()[0] : "");
 const drRaus = (p) => p.release || drErsterDrop(p) || "";
@@ -168,12 +178,13 @@ function drTipp(p) {
   const warum = [t.text, t.aus ? `Aus dem Jahrgang ${t.aus} abgeleitet` : "", ...(t.gruende || [])].filter(Boolean).join("\n");
   return `<span class="dr-tipp ${esc(t.urteil)}" title="${esc(warum)}">${DR_URTEIL[t.urteil] || ""}${t.aus && !t.agent ? " *" : ""}</span>`;
 }
-function drZeile(p) {
-  const h = drBeste(p, false), v = drBeste(p, true), d = drRaus(p), offen = dr.offen.has(p.slug);
+function drZeile(p, ph) {
+  const ab = kalVorbestellung(p, dr.region), vb = ph && ph.phase === "vorbestellung";
+  const h = drBeste(p, false), v = drBeste(p, true), d = ph ? ph.datum : drRaus(p), offen = dr.offen.has(p.slug);
   const zelle = (b, name) => (b ? `<span class="dr-c ${drStufe(b)}"><small>${esc(name)}</small>${drChance(b)}</span>` : `<span class="dr-c leer">–</span>`);
   return `<details class="dr-prod" data-slug="${esc(p.slug)}" ${offen ? "open" : ""}>
-    <summary><span class="dr-tag" title="${esc(drErsterDrop(p) && drErsterDrop(p) < d ? `Release – Vorbestellung seit ${drDatum(drErsterDrop(p))}` : "Release")}">${d.length >= 10 ? `${d.slice(8, 10)}.${d.slice(5, 7)}.` : ""}</span>
-      <span class="dr-name">${esc(drName(p))}${p.verkauf ? `<small class="dr-verkauf">🛒 ${esc(p.verkauf)}</small>` : ""}</span>
+    <summary><span class="dr-tag" title="${vb ? "Start der Vorbestellung" : "Release"}">${d.length >= 10 ? `${d.slice(8, 10)}.${d.slice(5, 7)}.` : ""}</span>
+      <span class="dr-name">${esc(drName(p))}${p.topps_name ? "" : `<span class="chip chip-grau" title="Bei Topps ist (noch) kein Name zu finden – vorläufiger Name aus der Datenbank, wird ersetzt, sobald Topps das Produkt nennt">Name nicht von Topps</span>`}${vb ? `<small class="dr-verkauf kal-vb">🛒 Vorbestellung · Release ${drRaus(p) ? `am ${esc(drDatum(drRaus(p)))}` : "noch nicht bekannt"}</small>` : ab && ab < drRaus(p) ? `<small class="dr-verkauf">📅 Release · Vorbestellung ${drRaus(p) > kalIso(new Date()) ? (ab <= kalIso(new Date()) ? "seit" : "ab") : "war ab"} ${esc(drDatum(ab))}</small>` : ""}${p.verkauf ? `<small class="dr-verkauf">🛒 ${esc(p.verkauf)}</small>` : ""}</span>
       ${h || v ? zelle(h, h ? drKurzBox(p, h) : "") + zelle(v, v ? drKurzBox(p, v) : "") : `<span class="dr-c leer dr-ohneodds">noch keine Odds</span>`}
       <span class="dr-tippzelle">${drTipp(p)}</span></summary>
     <div class="dr-p-body">${offen ? drInhalt(p) : ""}</div></details>`;
@@ -185,14 +196,15 @@ function drDatumZeigen() {
   const kal = drKalender(prods);
   if (!prods.length) { ziel.innerHTML = kal + `<div class="dr-leer">Nichts gefunden.</div>`; return; }
   const monate = new Map();
-  for (const p of prods) {
-    const m = drRaus(p).slice(0, 7);
+  const zeilen = prods.flatMap((p) => kalPhasen(p, drRaus(p), dr.region).map((ph) => ({ p, ph }))).sort((a, b) => (b.ph.datum || "").localeCompare(a.ph.datum || "") || drName(a.p).localeCompare(drName(b.p)));
+  for (const z of zeilen) {
+    const m = (z.ph.datum || "").slice(0, 7);
     if (!monate.has(m)) monate.set(m, []);
-    monate.get(m).push(p);
+    monate.get(m).push(z);
   }
   ziel.innerHTML = kal + `<h2 class="dr-alle">Alle Produkte</h2><div class="dr-spalten"><span></span><span>${prods.length} Produkte</span><span>Hobby</span><span>Value / Mega</span><span>Empfehlung</span></div>` +
     [...monate].map(([m, xs]) => `<section class="dr-monat"><h3>${m.length === 7 ? new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString("de-DE", { month: "long", year: "numeric" }) : "Ohne Datum"}</h3>
-      ${xs.map(drZeile).join("")}</section>`).join("");
+      ${xs.map((z) => drZeile(z.p, z.ph)).join("")}</section>`).join("");
 }
 
 // ---------- Release-Kalender oben (kalender.js, Aufmachung wie bei Topps); Klick auf ein Produkt klappt es wie unten auf ----------
@@ -229,7 +241,7 @@ function drBoxZeile(p, b) {
   const uneinig = (b.vergleiche || []).some((v) => b.odds && !b.garantiert_autos && Math.abs(v.auto_chance - b.auto_chance) > 0.1);
   const proAuto = b.eur_pro_auto ?? (b.garantiert_autos && preis ? preis / b.garantiert_autos : null);
   return `<tr>
-    <td><b>${esc(name)}</b>${inhalt.length ? `<div class="dr-inhalt" title="${esc(inhalt.join("\n"))}">${esc(kurz.slice(0, 2).join(" · ") || "Inhalt")}${inhalt.length > 2 ? " …" : ""}</div>` : ""}</td>
+    <td><b>${esc(name)}</b>${kalBoxTermin(kalVorbestellung(p, dr.region), (b.termine || {})[dr.region] || drRaus(p))}${inhalt.length ? `<div class="dr-inhalt" title="${esc(inhalt.join("\n"))}">${esc(kurz.slice(0, 2).join(" · ") || "Inhalt")}${inhalt.length > 2 ? " …" : ""}</div>` : ""}</td>
     <td class="dr-auto ${drStufe(b)}" title="${esc(vgl.join("\n"))}">${drChance(b) || `<span class="dr-dim">–</span>`}${uneinig || b.warnung ? ` <span title="${esc([b.warnung, ...vgl].filter(Boolean).join("\n"))}">⚠</span>` : ""}
       ${b.odds && !b.garantiert_autos && b.boxen_pro_auto ? `<small>${drJede(b.boxen_pro_auto)}</small>` : ""}</td>
     <td>${b.odds && b.bis25_chance != null ? drProzent(b.bis25_chance) : "–"}</td>

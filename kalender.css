@@ -68,3 +68,5 @@
   .kal-knopf { grid-column: 1 / -1; justify-self: start; }
   .kal-name { font-size: 17px; }
 }
+.kal-termin { display: block; font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+.kal-vb { color: var(--warn); }

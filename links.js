@@ -102,7 +102,7 @@ function filter(f = lg.filter) {
   for (const s of lg.daten.serien) {
     if (sport && s.sport !== sport) continue;
     if (!sport && lg.ohneBaseball && ausgeblendet(s.sport, s.serie)) continue;  // Baseball/WWE ausgeblendet (bleibt gespeichert)
-    const prods = s.produkte.map(sicht).map(eqlFiltern).filter((p) => p.varianten.length && (!q || q.split(" ").every((w) => norm(`${s.serie} ${p.titel} ${p.name || ""} ${p.saison}`).includes(w)))
+    const prods = s.produkte.map(sicht).map(eqlFiltern).filter((p) => p.varianten.length && (!q || q.split(" ").every((w) => norm(`${s.serie} ${s.anzeige || ""} ${p.titel} ${p.name || ""} ${p.saison}`).includes(w)))
       && passt(p, f));
     if (prods.length) out.push({ ...s, produkte: prods });
   }
@@ -182,6 +182,7 @@ const erledigt = (p) => zeilenStatus(p).filter(Boolean).length;
 // Cybersole/Datenbank kennen oft nur den Vorbestell-Tag, z. B. T205 2026: Vorbestellung 07.12., Release 07.01.)
 function relDatum(p) {
   const basis = p._release || p.release || (p.kalender || {}).datum || "";
+  if (p.release) return basis;  // das HQ rechnet den Vorbestell-Tag schon heraus (kommt nur eine Box später, steht das an der Box)
   const vb = Object.values(p.links || {}).flatMap((e) => Object.values((e && e.vorbestellung) || {}))
     .map((x) => x.release).filter((x) => x && x !== "?").sort().pop() || "";
   return vb > basis ? vb : basis;
@@ -189,7 +190,8 @@ function relDatum(p) {
 const erscheintNoch = (p) => relDatum(p) >= new Date().toLocaleDateString("sv");
 const kommtNoch = (p, variante) => {  // kein Link, nicht ✗ und Release steht noch aus
   const e = (p.links || {})[variante] || {};
-  return erscheintNoch(p) && e.status !== "nicht_moeglich" && !e.produktseite && !e.kaufseite && !e.abgeleitet;
+  const box = p.varianten.find((v) => v.variante === variante);
+  return (erscheintNoch(p) || (box && boxRelease(p, box) >= heuteSv())) && e.status !== "nicht_moeglich" && !e.produktseite && !e.kaufseite && !e.abgeleitet;
 };
 const kommtChip = (p) => ([PRODUKT, ...p.varianten.map((v) => v.variante)].some((v) => kommtNoch(p, v))
   ? `<span class="chip chip-gelb" title="Noch nicht erschienen – fehlende Links kommen noch">⏳ Links kommen noch</span>` : "");
@@ -199,7 +201,7 @@ function vbInfo(p) {  // Phase des Produkts: seit wann Vorbestellung, wann Relea
   const vbs = Object.values(p.links || {}).flatMap((e) => Object.values((e && e.vorbestellung) || {}));
   const rel = relDatum(p);
   const cs = (p.drops || []).filter((d) => rel && d < rel).sort()[0];  // Cybersole-Drop vor dem Release = Vorbestellung
-  const seit = [cs, ...vbs.map((x) => x.seit)].filter(Boolean).sort()[0];
+  const seit = kalVorbestellung(p, lg.region) || [cs, ...vbs.map((x) => x.seit)].filter(Boolean).sort()[0];
   if (!seit || (!vbs.length && rel < "2026-11")) return null;  // alte Produkte nicht markieren
   return { seit, rel, links: vbs.length };
 }
@@ -269,10 +271,10 @@ function preisFeld(p, v) {
     title="Retailpreis im Topps-Shop ${us ? "USA (Dollar)" : "Europa (EUR)"}${quelle === "agent" ? " – vom Agenten ausgelesen" : ""}">`;
 }
 function produkt(p, mitSerie) {
-  const key = `p:${p.slug}`;
+  const key = `p:${p.slug}${p._phase === "vorbestellung" ? "~vb" : ""}`;
   const n = kaufLinks(p), pr = zuPruefen(p);
   const kw = p.varianten.filter((v) => v.keywords).length;
-  const dat = releaseDatum(p);
+  const dat = releaseDatum(p), vbZeile = p._phase === "vorbestellung";
   const nameTitel = `Name: ${({ topps: "von der Topps-Seite", nutzer: "von dir eingetragen", cybersole: "von Cybersole (Topps-Name noch nicht bekannt)", collector: "von der Collector-Seite (Topps-Name noch nicht bekannt)" })[p.name_quelle] || ""}
 Collector-Seite: ${p.titel}
 Verkauf: ${p.verkauf || "nicht bekannt"}${p.drops.length ? `
@@ -282,6 +284,7 @@ Cybersole-Drops: ${p.drops.map(datum).join(" · ")}` : ""}`;
       <span class="lg-titel"><span class="lg-saison">${esc(p.saison)}</span><span class="lg-pname" title="${esc(nameTitel)}">${esc(p.name || p.titel)}</span>
         <button class="mini lg-name-edit" data-slug="${esc(p.slug)}" data-name="${esc(p.name || p.titel)}" title="Namen so eintragen, wie Topps das Produkt nennt">✎</button></span>
       <span class="lg-infos">
+        ${vbZeile ? `<span class="chip chip-blau" title="Steht hier beim Start der Vorbestellung und noch einmal beim Release">🛒 Vorbestellung ab ${esc(datum(p._datum))}</span>` : ""}
         ${dat ? `<span class="small" title="Release${p.drops.length ? `
 Cybersole-Drops: ${esc(p.drops.map(datum).join(" · "))}` : ""}">📅 Release ${esc(datum(dat))}</span>` : ""}
         ${phaseChip(p) || kommtChip(p)}
@@ -301,7 +304,7 @@ Cybersole-Drops: ${esc(p.drops.map(datum).join(" · "))}` : ""}">📅 Release ${
           ${statusKnoepfe(p, PRODUKT)}</div>
         ${p.varianten.map((v) => { const e = (p.links || {})[v.variante] || {}, s = lg.region === "us" ? e.sku_us : e.sku;
           return `<div class="lg-zeile">
-          <span class="lg-var-name">${eqlKnopf(p, v)}${esc(v.variante)}${v.case ? ' <span class="chip chip-rot">Case</span>' : ""}${vbTag(p, v.variante)}${s ? ` <span class="small lg-sku" title="SKU (Artikelnummer) der Topps-Kaufseite">${esc(s)}</span>` : ""}</span>
+          <span class="lg-var-name">${eqlKnopf(p, v)}${esc(v.variante)}${v.case ? ' <span class="chip chip-rot">Case</span>' : ""}${vbTag(p, v.variante)}${kalBoxTermin(kalVorbestellung(p, lg.region), boxRelease(p, v))}${s ? ` <span class="small lg-sku" title="SKU (Artikelnummer) der Topps-Kaufseite">${esc(s)}</span>` : ""}</span>
           <span class="lg-kw">${v.keywords ? `<code title="${esc(v.keywords)}">${esc(v.keywords)}</code><button class="mini kopie" data-kw="${esc(v.keywords)}" title="Keywords kopieren">📋</button>` : `<span class="small lg-grau">–</span>`}</span>
           ${feld(p, v.variante, "kaufseite", "https://… Kaufseite dieser Box")}
           ${preisFeld(p, v)}
@@ -323,7 +326,7 @@ function serieBlock(s, jahrModus) {
   const key = `${jahrModus ? "js" : "s"}:${jahrModus || ""}:${s.serie}`;
   const n = s.produkte.reduce((a, p) => a + kaufLinks(p), 0), m = s.produkte.reduce((a, p) => a + p.varianten.length, 0);
   return `<details class="lg-serie" data-key="${esc(key)}" ${lg.offen.has(key) ? "open" : ""}>
-    <summary><span class="lg-name">${esc(s.serie)}</span><span class="chip chip-grau">${esc(s.sport)}</span>
+    <summary><span class="lg-name">${esc(s.anzeige || s.serie)}</span><span class="chip chip-grau">${esc(s.sport)}</span>
       <span class="small">${s.produkte.length} ${s.produkte.length === 1 ? "Produkt" : "Produkte"} · zuletzt ${esc(datum(s.letzter))} · 🔗 ${n}/${m}</span>
       ${fertigChip(s.produkte)}</summary>
     <div class="lg-body">${s.produkte.map((p) => produkt(p, jahrModus ? p.titel : null)).join("")}</div>
@@ -343,23 +346,14 @@ const boxRelease = (p, v) => {
   if (k.datum && !!k.us === (lg.region === "us") && boxImKalender && boxImKalender === v.variante.toLowerCase()) return k.datum;
   return releaseDatum(p);
 };
-// Produkt nach den Release-Tagen seiner Boxen aufteilen (je Tag eine Karte mit den Boxen dieses Tages)
-function nachBoxRelease(p) {
-  const tage = new Map();
-  for (const v of p.varianten) {
-    const d = boxRelease(p, v);
-    if (!tage.has(d)) tage.set(d, []);
-    tage.get(d).push(v);
-  }
-  return tage.size <= 1 ? [p] : [...tage].map(([d, vs]) => ({ ...p, varianten: vs, _release: d, _teil: true }));
-}
 // Ansicht „Nach Datum“ wie auf der Drops-Seite: Monate als Überschrift, Produkte direkt untereinander (neueste zuerst)
 function nachDatum(liste) {
-  const prods = liste.flatMap((s) => s.produkte).flatMap(nachBoxRelease)
-    .sort((a, b) => releaseDatum(b).localeCompare(releaseDatum(a)) || (a.name || a.titel).localeCompare(b.name || b.titel));
+  // je Produkt eine Zeile (Boxen mit anderem Termin: Vermerk an der Box); vor dem Release zusätzlich eine beim Start der Vorbestellung
+  const prods = liste.flatMap((s) => s.produkte).flatMap((p) => kalPhasen(p, releaseDatum(p), lg.region).map((x) => ({ ...p, _phase: x.phase, _datum: x.datum || "" })))
+    .sort((a, b) => b._datum.localeCompare(a._datum) || (a.name || a.titel).localeCompare(b.name || b.titel));
   const monate = new Map();
   for (const p of prods) {
-    const m = releaseDatum(p).slice(0, 7) || "ohne";
+    const m = p._datum.slice(0, 7) || "ohne";
     if (!monate.has(m)) monate.set(m, []);
     monate.get(m).push(p);
   }
@@ -513,7 +507,7 @@ function neuListe() {
     ? `<div class="lg-leer">Gerade sind keine kommenden Topps-Drops bekannt. Sobald neue im Kalender stehen (🔄 Aktualisieren), erscheinen sie hier mit vorhergesagten Links.</div>`
     : neu.map((p) => `<details class="lg-serie" data-key="n:${esc(p.slug)}" ${lg.offen.has(`n:${p.slug}`) ? "open" : ""}>
         <summary><span class="lg-dat" title="${esc((p.kalender || {}).text || "")}">${esc(datum(naechster(p)).slice(0, 6))}${p.kalender && p.kalender.zeit ? ` ${esc(p.kalender.zeit)}` : ""}</span>
-          <span class="lg-name">${esc(p.titel)}</span><span class="lg-stat">${neuStatus(p)}</span></summary>
+          <span class="lg-name">${esc(p.name || p.titel)}</span><span class="lg-stat">${neuStatus(p)}</span></summary>
         <div class="lg-body">${p.vorhersage ? vorhersageBlock(mitBekannten(p), p.slug) : ""}</div></details>`).join(""))
     + vbListe();  // Kontrolle Vorbestell-Link = Release-Link: ganz unten (Nutzer 08.12.)
 }

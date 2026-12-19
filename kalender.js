@@ -19,6 +19,22 @@ const kalOffen = () => { try { return localStorage.getItem("kalOffen") !== "0"; 
 // Topps nutzt Sammelseiten (z. B. /pages/football-club-team-sets) für jedes neue Produkt weiter: Termin OHNE Jahr im Namen und das
 // zugeordnete Produkt hatte schon vorher einen Drop/Release -> wohl ein neues Produkt (08.12.: Team Set Man United statt Bayern)
 const kalNeuesProdukt = (t, frueher) => !!t && !/\b20\d\d/.test(t.name || "") && (frueher || []).some((d) => d && d < t.datum);
+const kalKurz = (iso) => (/^\d{4}-\d\d-\d\d/.test(iso || "") ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso || "");
+// Vorbestellung und Release in den Datumslisten (Nutzer 19.12.): Solange der Release noch kommt, steht ein Produkt zweimal da – beim Start der
+// Vorbestellung und beim Release. Danach nur noch beim Release, mit Vermerk. -> [{phase: "vorbestellung"|"release", datum}]
+const kalVorbestellung = (p, region) => { const v = (p && p.vorbestellung) || {}; return v[region] || v.eu || v.us || ""; };
+function kalPhasen(p, release, region) {
+  const ab = kalVorbestellung(p, region);
+  if (ab && !release) return [{ phase: "vorbestellung", datum: ab }];  // Release noch nicht bekannt
+  if (!ab || ab >= release) return [{ phase: "release", datum: release }];
+  return release > kalIso(new Date()) ? [{ phase: "vorbestellung", datum: ab }, { phase: "release", datum: release }] : [{ phase: "release", datum: release }];
+}
+// Vermerk an einer Box: „Vorbestellung ab 10.11.2026 · Release 17.12.2026“
+function kalBoxTermin(ab, release) {
+  if (!ab || !release || ab >= release) return "";
+  const heute = kalIso(new Date());
+  return `<span class="kal-termin">🛒 Vorbestellung ${release > heute ? (ab <= heute ? "seit" : "ab") : "war ab"} ${kalEsc(kalKurz(ab))} · 📅 Release ${kalEsc(kalKurz(release))}</span>`;
+}
 const kalTagName = (iso) => kalTag(iso).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
 function kalWann(t) {  // linke Spalte: Countdown (unter 24 h) oder Tag + Uhrzeit
@@ -35,6 +51,9 @@ function kalEintrag(t, opt) {
   const symbol = (KAL_SPORT.find(([re]) => re.test(`${t.name} ${t.slug || ""}`)) || [])[1];
   const bild = t.bild ? `<img src="${kalEsc(t.bild)}" alt="" loading="lazy">` : `<span class="kal-ohne-bild">${symbol}</span>`;
   const schilder = [t.art === "vorbestellung" ? `<span class="kal-schild">Vorbestellung</span>` : "",
+    t.vorbestellung ? `<span class="kal-schild grau" title="Start der Vorbestellung, dieser Termin ist der Release">🛒 Vorbestellung ${t.vorbestellung <= kalIso(new Date()) ? "seit" : "ab"} ${kalEsc(kalKurz(t.vorbestellung))}</span>` : "",
+    (t.boxen || []).length ? `<span class="kal-schild" title="Die Boxen dieses Produkts erscheinen an verschiedenen Tagen">📦 nur ${kalEsc(t.boxen.join(", "))}</span>` : "",
+    t.boxen_shop ? `<span class="kal-schild grau" title="Im eigenen Shop steht für diese Boxen noch kein Datum">Datum aus dem Topps-Shop ${kalEsc(t.boxen_shop)}</span>` : "",
     t.eql ? `<span class="kal-schild eql">EQL-Verlosung</span>` : "", t.nur ? `<span class="kal-schild us">nur ${kalEsc(t.nur)}</span>` : "",
     opt.verdacht && opt.verdacht(t) ? `<span class="kal-schild pruefen" title="Topps nennt hier kein Jahr und das zugeordnete Produkt ist schon früher erschienen – Topps nutzt diese Seite für mehrere Produkte. Bild bei Topps ansehen und Produkt prüfen.">⚠ neues Produkt? prüfen</span>` : "",
     t.quelle === "datenbank" ? `<span class="kal-schild grau" title="Topps hat den Termin (noch) nicht im Kalender – Datum aus der Datenbank">laut Datenbank</span>` : ""].join("");
