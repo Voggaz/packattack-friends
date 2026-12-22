@@ -231,3 +231,16 @@ body > .lg-kopf #lgStand { flex: 1 1 280px; min-width: 0; }
 @media (min-width: 901px) { .dr-kopf #drAktualisieren { position: absolute; right: 52px; top: 24px; } }
 .muted-box:empty { display: none; }
 @media (max-width: 600px) { *:has(> #jobText) { flex-wrap: wrap; } #jobText { min-width: 0; max-width: 100%; overflow-wrap: anywhere; } select { min-width: 0; max-width: calc(100vw - 66px); } }
+/* Karten im Querformat: ganz zeigen (Klasse „quer“ setzt album.js) */
+.card .imgs img.quer { object-fit: contain; background: var(--panel-2); } .album .card.offen .imgs img.quer { aspect-ratio: auto; height: auto; }
+.stapelreihe .buehne img.quer { width: 123px; height: 92px; margin-left: -62px; top: 32px; }
+/* Aktualisieren-Fenster: fertig = grün, läuft = blau, Problem = rot */
+.ab-q em.gut, .ab-gut { color: var(--ok); } .ab-q em.laeuft { color: var(--link); font-weight: 500; } .ab-q em.fehler { color: var(--err); } #abErgebnis h4 { color: var(--ok); }
+/* Offener Reiter, Schritte und wichtige Kennzahl in der Farbe des Bereichs (Farben in design.css) */
+:root { --bereich: var(--f-karten); } :root:has(#vkReiter) { --bereich: var(--f-verkaeufe); }
+.card-tabs button.active, :root[data-farbe="hell"] .card-tabs button.active:hover, .vk-reiter button.an { border-bottom-color: var(--bereich) !important; }
+.card-tabs button.active::first-letter, .vk-reiter button.an::first-letter { color: var(--bereich); }
+.vk-summen > .vk-kachel:nth-child(3) { background: color-mix(in srgb, var(--bereich) var(--hauch), var(--panel)); } .vk-summen > .vk-kachel:nth-child(3) b:not([class]) { color: var(--bereich); }
+.schritte ol > li::before { background: color-mix(in srgb, var(--bereich) 18%, var(--panel)); color: var(--bereich); }
+/* Stapelreihe in der hellen Ansicht nicht mehr schwarz hinterlegt */
+:root[data-farbe="hell"] .stapelreihe .buehne { background: #dfecfd; } :root[data-farbe="hell"] .stapelreihe .buehne img { box-shadow: 0 4px 12px rgba(14, 18, 27, .28); }

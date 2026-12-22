@@ -20,6 +20,8 @@
 }
 :root {
   color-scheme: dark;
+  /* Farbe je Bereich (Menü, Reiter, wichtige Kennzahl); --hauch = Stärke der getönten Fläche */
+  --f-start: #8fb8ff; --f-karten: #74b0ff; --f-lager: #f2a566; --f-verkaeufe: #4cc38a; --f-drops: #b8a0fa; --f-links: #4fc6cc; --f-proxys: #e3c55a; --f-cybersole: #f08db5; --hauch: 13%;
   --bg: #0b0c0f; --panel: #14161b; --panel-2: #1e2127; --hover: #292d35; --line: rgba(238, 240, 245, .1); --rand: #666e7e;
   --text: #eef0f5; --text-2: #b0b6c3; --muted: #8d95a5;
   --primary: #4a90f0; --primary-hover: #74b0ff; --knopf: #1667d9; --knopf-hover: #2b78e4; --link: #74b0ff; --chip: #13233b;
@@ -31,6 +33,9 @@
 }
 :root[data-farbe="hell"] {
   color-scheme: light;
+  --f-start: #2f62c9; --f-karten: #1267da; --f-lager: #b4540a; --f-verkaeufe: #11743f; --f-drops: #6d3fc7; --f-links: #0b7177; --f-proxys: #7d5a00; --f-cybersole: #b02a6b; --hauch: 9%;
+  /* Menü und Kopf der Übersicht sind in der hellen Ansicht auch hell */
+  --nacht: #ffffff; --nacht-2: #eceef2; --nacht-an: #e4eefc; --nacht-linie: rgba(14, 18, 27, .1); --nacht-text: #0e121b; --nacht-text-2: #454d5d;
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #eceef2; --hover: #e2e5eb; --line: rgba(14, 18, 27, .1); --rand: #868e9d;
   --text: #0e121b; --text-2: #454d5d; --muted: #5f6878;
   --primary: #1267da; --primary-hover: #0e57ba; --knopf: #1267da; --knopf-hover: #0e57ba; --link: #0e5cc4; --chip: #e4eefc;
