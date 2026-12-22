@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PackAttack &amp; Friends – Link-Generator</title>
-<link rel="stylesheet" href="style.css?v=202612191855">
-<link rel="stylesheet" href="drops.css?v=202612191855">
-<link rel="stylesheet" href="kalender.css?v=202612191855">
+<script src="farbe.js?v=202612222352"></script>
+<link rel="stylesheet" href="style.css?v=202612222352">
+<link rel="stylesheet" href="drops.css?v=202612222352">
+<link rel="stylesheet" href="kalender.css?v=202612222352">
 <style>
   body { padding: 20px 24px 60px; }
   .lg-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
@@ -95,7 +96,7 @@
   .lg-leiste input { flex: 1 1 260px; }
   .lg-region { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .lg-region button { margin: 0; border: 0; border-radius: 0; padding: 9px 18px; font-size: 14px; font-weight: 600; background: var(--panel); color: var(--text-2); }
-  .lg-region button.an { background: var(--primary); color: #fff; }
+  .lg-region button.an { background: var(--knopf); color: #fff; }
   .lg-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
   .lg-filter button { margin: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); color: var(--text-2); }
   .lg-filter button.an { background: rgba(91, 141, 239, .18); border-color: var(--primary); color: var(--text); }
@@ -126,6 +127,8 @@
   .lg-eql-seg button.an { background: rgba(155, 109, 255, .2); border-color: #9b6dff; color: var(--text); }
   button.lg-eql { margin: 0 6px 0 0 !important; padding: 1px 6px !important; font-size: 10.5px !important; opacity: .35; }
   button.lg-eql.an { opacity: 1; background: rgba(155, 109, 255, .2); border-color: #9b6dff; color: #c9b2ff; }
+  :root[data-farbe="hell"] button.lg-eql.an { color: #6a35b5; }
+  :root[data-farbe="hell"] .lg-laender button.lg-nurus.an { color: #2a5cbf; }
   .lg-monat .lg-karte { margin: 3px 0; }
   .lg-monat .lg-karte > summary { padding: 6px 12px !important; }
   .lg-kopfzeile { background: rgba(127,127,127,.08); font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
@@ -160,13 +163,16 @@
   #lgNeuListe .lg-stat { text-align: right; font-size: 13px; white-space: nowrap; }
   @media (max-width: 800px) { #lgNeuListe .lg-serie > summary { grid-template-columns: 14px 1fr auto; } #lgNeuListe .lg-dat { grid-column: 2 / -1; } }
 </style>
-<link rel="stylesheet" href="nurlesen.css?v=202612191855">
+<link rel="stylesheet" href="design.css?v=202612222352">
+<link rel="stylesheet" href="design-karten.css?v=202612222352">
+<link rel="stylesheet" href="nurlesen.css?v=202612222352">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="logo-klein.svg">
 </head>
 <body>
-<div class="fr-top"><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü">☰</button><a class="fr-brand" href="index.html"><img src="logo.webp" alt="PackAttack Logo"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a><span class="fr-stand">Stand: 19.12.2026 18:55 · nur zum Anschauen</span></div><nav class="fr-side"><div class="fr-label">Menü</div><a href="index.html"><span class="ico">📈</span><span>Drops</span></a><a href="links.html" class="active"><span class="ico">🔗</span><span>Link-Generator</span></a><div class="fr-foot">Nur zum Anschauen – Stand 19.12.2026 18:55</div></nav><script>try{const z=localStorage.getItem("frSeiteZu");if(z==="1"||(z===null&&innerWidth<900))document.body.classList.add("fr-zu")}catch(e){}</script>
+<div class="fr-leiste"><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="fr-brand" href="index.html"><img class="logo-gross" src="logo.svg" alt="PackAttack"><img class="logo-klein" src="logo-klein.svg" alt="PackAttack"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a></div><nav class="fr-side" aria-label="Menü"><div class="fr-top"><a class="fr-brand" href="index.html"><img class="logo-gross" src="logo.svg" alt="PackAttack"><img class="logo-klein" src="logo-klein.svg" alt="PackAttack"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><a href="index.html" title="Drops"><span class="ico">📈</span><span>Drops</span></a><a href="links.html" title="Link-Generator" class="active" aria-current="page"><span class="ico">🔗</span><span>Link-Generator</span></a><button class="fr-farbe" type="button"><span class="ico"></span><span></span></button><div class="fr-foot"><b>Nur zum Anschauen</b>Stand 22.12.2026 23:52</div></nav><script>try{if(innerWidth<901||localStorage.getItem("frSeiteZu")==="1")document.body.classList.add("fr-zu")}catch(e){}</script>
 <div class="lg-kopf">
-  <h2>🔗 Link-Generator</h2>
+  <h2><span class="kopf-ico">🔗 </span>Link-Generator</h2>
   <div class="lg-region" title="Europa (de/es/fr/it.topps.com) und USA (www.topps.com) haben eigene Links, Preise, Kalender und ✓/✗ – gilt auch für die Drops-Seite">
     <button data-shop="eu">Europa</button><button data-shop="us">USA</button></div>
   <span class="small" id="lgStand"></span>
@@ -191,7 +197,7 @@
   <div class="lg-neu">
     <div class="lg-neu-body">
       <div class="lg-neu-zeile">
-        <input id="lgNeuName" placeholder="Produktname oder Topps-Link, z. B. 2027 Topps Chrome Formula 1"
+        <input id="lgNeuName" aria-label="Name des Produkts" placeholder="Produktname oder Topps-Link, z. B. 2027 Topps Chrome Formula 1"
           title="Name so, wie Topps/Cybersole ihn nennt – oder den Link der Topps-Vorstellungsseite (bei ganz neuen Seiten am besten mit der Überschrift davor).
 Vorhergesagt wird aus den geprüften vergangenen Drops, mehrere Vorschläge nach Wahrscheinlichkeit. Topps schaltet Seiten oft erst zur Drop-Zeit frei: vorher sind auch richtige Links noch „404“.">
         <button id="lgNeuLos" class="primary">🔮 Vorhersagen</button>
@@ -199,7 +205,7 @@ Vorhergesagt wird aus den geprüften vergangenen Drops, mehrere Vorschläge nach
       <details class="lg-kw-auf">
         <summary>＋ Cybersole-Keywords dazu (optional)</summary>
         <p class="small">Je Zeile eine Box. Daraus wird erkannt, welche Boxen es gibt (Hobby, Value, Mega, Jumbo, Hanger, Sealed Case); ohne Namen auch der Name.</p>
-        <textarea id="lgNeuKw" rows="4" placeholder="26,topps,chrome,formula,1,hobby,-case,-jumbo&#10;26,topps,chrome,formula,1,mega,-case,-value&#10;26,topps,chrome,formula,1,value,-case,-mega"></textarea>
+        <textarea id="lgNeuKw" aria-label="Keywords, je Zeile ein Eintrag" rows="4" placeholder="26,topps,chrome,formula,1,hobby,-case,-jumbo&#10;26,topps,chrome,formula,1,mega,-case,-value&#10;26,topps,chrome,formula,1,value,-case,-mega"></textarea>
       </details>
       <div id="lgNeuErgebnis"></div>
     </div>
@@ -211,8 +217,8 @@ Vorhergesagt wird aus den geprüften vergangenen Drops, mehrere Vorschläge nach
 <!-- VERGANGENE DROPS -->
 <div id="lgBereichVergangen">
 <div class="lg-leiste">
-  <input id="lgSuche" type="search" placeholder="🔎 Suchen, z. B. Chrome Bundesliga">
-  <select id="lgSport"></select>
+  <input id="lgSuche" aria-label="Suchen" type="search" placeholder="🔎 Suchen, z. B. Chrome Bundesliga">
+  <select id="lgSport" aria-label="Sportart"></select>
   <div class="dr-seg lg-seg"><button data-ansicht="serie" class="an">Nach Serie</button><button data-ansicht="jahr">Nach Jahr</button><button data-ansicht="datum">Nach Datum</button></div>
 </div>
 <div class="lg-filter-leiste"><div class="lg-filter" id="lgFilter"></div>
@@ -221,10 +227,10 @@ Vorhergesagt wird aus den geprüften vergangenen Drops, mehrere Vorschläge nach
 <div id="lgListe"><div class="lg-leer">Lade …</div></div>
 </div>
 <div id="lgToast"></div>
-<script>window.FREUNDE_STAND = "202612191855";</script>
-<script src="nurlesen.js?v=202612191855"></script>
-<script src="kalender.js?v=202612191855"></script>
-<script src="links.js?v=202612191855"></script>
+<script>window.FREUNDE_STAND = "202612222352";</script>
+<script src="nurlesen.js?v=202612222352"></script>
+<script src="kalender.js?v=202612222352"></script>
+<script src="links.js?v=202612222352"></script>
 
 </body>
 </html>

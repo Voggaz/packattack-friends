@@ -16,12 +16,12 @@ try {
 } catch { /* egal */ }
 const merken = () => { try { localStorage.setItem("lgAnsicht", lg.ansicht); localStorage.setItem("lgRegion", lg.region); localStorage.setItem("paRegion", lg.region); localStorage.setItem("lgBereich", lg.bereich); localStorage.setItem("lgOffen", JSON.stringify([...lg.offen])); } catch { /* egal */ } };
 
-function toast(t) {
+function toast(t, fehler) {
   const el = $("#lgToast");
   el.textContent = t;
   el.classList.add("an");
   clearTimeout(lg.tt);
-  lg.tt = setTimeout(() => el.classList.remove("an"), 1600);
+  lg.tt = setTimeout(() => el.classList.remove("an"), fehler ? 7000 : 1600);
 }
 async function post(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -42,6 +42,14 @@ const zuPruefen = (p) => Object.values(p.links || {}).reduce((n, e) => n
 
 // Europa und USA getrennt: Produkt so, wie es in der gewählten Region aussieht. Sealed Cases gibt es nur in den USA.
 const istUS = (url) => /^https?:\/\/(www\.)?topps\.com\//.test(url || "");
+// Gibt es das Produkt in dieser Region? (HQ: regionen; frisch eingetragene Links zählen sofort.) Unbekannt = in beiden zeigen, damit nichts verschwindet
+function gibtsIn(p, region = lg.region) {
+  const r = p.regionen || [];
+  if (!r.length || r.includes(region)) return true;
+  return Object.values(p.links || {}).some((e) => e && ["produktseite", "produktseite_us", "kaufseite", "kaufseite_us"].some((f) => e[f] && istUS(e[f]) === (region === "us")));
+}
+const regionProdukte = () => lg.alleProdukte.filter((p) => gibtsIn(p));
+const kalVon = (p) => (lg.region === "us" ? p.kalender_us : p.kalender_eu) || null;  // Termin laut Kalender des gewählten Shops
 function sicht(p) {
   const us = lg.region === "us", links = {};
   for (const [v, e] of Object.entries(p.links || {})) {
@@ -53,7 +61,7 @@ function sicht(p) {
   }
   const e = (v) => (p.links || {})[v.variante] || {};
   const fremd = (v) => /^https?:/.test(v.keywords || "") && istUS(v.keywords) !== us;  // Keyword ist ein Link aus der anderen Region
-  return { ...p, links, varianten: p.varianten.filter((v) => (us ? !e(v).nur_eu : !v.case && !e(v).nur_us))
+  return { ...p, release: (us && p.release_us) || p.release, kalender: kalVon(p), links, varianten: p.varianten.filter((v) => (us ? !e(v).nur_eu : !v.case && !e(v).nur_us))
     .map((v) => (fremd(v) ? { ...v, keywords: "" } : v)) };
 }
 
@@ -102,7 +110,7 @@ function filter(f = lg.filter) {
   for (const s of lg.daten.serien) {
     if (sport && s.sport !== sport) continue;
     if (!sport && lg.ohneBaseball && ausgeblendet(s.sport, s.serie)) continue;  // Baseball/WWE ausgeblendet (bleibt gespeichert)
-    const prods = s.produkte.map(sicht).map(eqlFiltern).filter((p) => p.varianten.length && (!q || q.split(" ").every((w) => norm(`${s.serie} ${s.anzeige || ""} ${p.titel} ${p.name || ""} ${p.saison}`).includes(w)))
+    const prods = s.produkte.filter((p) => gibtsIn(p)).map(sicht).map(eqlFiltern).filter((p) => p.varianten.length && (!q || q.split(" ").every((w) => norm(`${s.serie} ${s.anzeige || ""} ${p.titel} ${p.name || ""} ${p.saison}`).includes(w)))
       && passt(p, f));
     if (prods.length) out.push({ ...s, produkte: prods });
   }
@@ -228,7 +236,7 @@ function vbListe() {
   const zeilen = [];
   for (const p of lg.alleProdukte) {
     for (const [v, e] of Object.entries(p.links || {})) {
-      for (const [r, vb] of Object.entries((e && e.vorbestellung) || {})) zeilen.push({ p, v, r, vb });
+      for (const [r, vb] of Object.entries((e && e.vorbestellung) || {})) if (r === lg.region) zeilen.push({ p, v, r, vb });
     }
   }
   if (!zeilen.length) return "";
@@ -372,7 +380,14 @@ function zeigen() {
   $$(".lg-seg button").forEach((b) => b.classList.toggle("an", b.dataset.ansicht === lg.ansicht));
   $$(".lg-region button").forEach((b) => b.classList.toggle("an", b.dataset.shop === lg.region));
   $$(".lg-eql-seg button").forEach((b) => b.classList.toggle("an", b.dataset.eql === lg.eql));
-  if (!liste.length) { $("#lgListe").innerHTML = `<div class="lg-leer">Nichts gefunden.</div>`; return; }
+  if (!liste.length) {  // Suche ohne Treffer: gibt es das Produkt vielleicht nur im anderen Shop?
+    const hier = lg.region;
+    lg.region = hier === "us" ? "eu" : "us";
+    const n = filter().reduce((a, s) => a + s.produkte.length, 0);
+    lg.region = hier;
+    $("#lgListe").innerHTML = `<div class="lg-leer">In ${hier === "us" ? "den USA" : "Europa"} nichts gefunden.${n ? ` ${hier === "us" ? "In Europa" : "In den USA"} gibt es ${n} Treffer – oben umschalten.` : ""}</div>`;
+    return;
+  }
   if (lg.ansicht === "serie") { $("#lgListe").innerHTML = liste.map((s) => serieBlock(s)).join(""); return; }
   if (lg.ansicht === "datum") { $("#lgListe").innerHTML = nachDatum(liste); return; }
   // nach Jahr: Jahr -> Serie -> Produkt
@@ -490,7 +505,7 @@ function mitBekannten(p) {
   // Übersichtsseite: eingetragene der gewählten Region, sonst aus dem Release-Kalender (steht ein Drop dort, gibt es die Seite schon)
   const pe = l[PRODUKT] || {};
   const url = us ? pe.produktseite_us || (istUS(pe.produktseite) ? pe.produktseite : "") : (pe.produktseite && !istUS(pe.produktseite) ? pe.produktseite : "");
-  const kal = ((us ? lg.daten.kalender_us : lg.daten.kalender) || []).find((t) => t.slug === p.slug && t.url && !t.nur && istUS(t.url) === us);
+  const kal = ((us ? lg.daten.kalender_us : lg.daten.kalender) || []).find((t) => t.slug === p.slug && t.url && istUS(t.url) === us);
   return { ...v, uebersicht: url ? da(url) : kal ? da(kal.url, "aus dem Release-Kalender") : v.uebersicht,
     varianten: v.varianten.map((x) => {  // eingetragener Link der gewählten Region (Europa/USA getrennt)
       const e = l[x.variante] || {};
@@ -499,23 +514,23 @@ function mitBekannten(p) {
     }) };
 }
 // Nächster Termin: Topps-Release-Kalender, sonst Cybersole bzw. Release der Drops-Datenbank
-const naechster = (p) => (p.kalender ? p.kalender.datum : p.drops.find((x) => x) || p.release || "");
+const naechster = (p) => (kalVon(p) ? kalVon(p).datum : p.drops.find((x) => x) || p.release || "");
 function neuListe() {
-  const neu = lg.alleProdukte.filter((p) => (p.neu || p.kalender) && !ohneKaufseite(p) && !(lg.ohneBaseball && ausgeblendet(p.sport, p.titel)))
+  const neu = regionProdukte().filter((p) => (p.neu || kalVon(p)) && !ohneKaufseite(p) && !(lg.ohneBaseball && ausgeblendet(p.sport, p.titel)))
     .sort((a, b) => naechster(a).localeCompare(naechster(b)));
   $("#lgNeuListe").innerHTML = (!neu.length
     ? `<div class="lg-leer">Gerade sind keine kommenden Topps-Drops bekannt. Sobald neue im Kalender stehen (🔄 Aktualisieren), erscheinen sie hier mit vorhergesagten Links.</div>`
     : neu.map((p) => `<details class="lg-serie" data-key="n:${esc(p.slug)}" ${lg.offen.has(`n:${p.slug}`) ? "open" : ""}>
-        <summary><span class="lg-dat" title="${esc((p.kalender || {}).text || "")}">${esc(datum(naechster(p)).slice(0, 6))}${p.kalender && p.kalender.zeit ? ` ${esc(p.kalender.zeit)}` : ""}</span>
+        <summary><span class="lg-dat" title="${esc((kalVon(p) || {}).text || "")}">${esc(datum(naechster(p)).slice(0, 6))}${kalVon(p) && kalVon(p).zeit ? ` ${esc(kalVon(p).zeit)}` : ""}</span>
           <span class="lg-name">${esc(p.name || p.titel)}</span><span class="lg-stat">${neuStatus(p)}</span></summary>
         <div class="lg-body">${p.vorhersage ? vorhersageBlock(mitBekannten(p), p.slug) : ""}</div></details>`).join(""))
     + vbListe();  // Kontrolle Vorbestell-Link = Release-Link: ganz unten (Nutzer 08.12.)
 }
 // Kurzer Status eines kommenden Drops: Vorbestellung (Release fehlt) / Link da / kommt noch
 function neuStatus(p) {
-  const s = sicht(p), i = vbInfo(p);
-  if (p.kalender && kalNeuesProdukt(p.kalender, [...(p.drops || []), p.release]))
-    return `<span class="lg-offen-t" title="Topps nennt im Kalender kein Jahr („${esc(p.kalender.name)}“) und dieses Produkt ist schon früher erschienen – wohl ein neues Produkt auf derselben Topps-Seite. Bild bei Topps ansehen.">⚠ neues Produkt? prüfen</span>`;
+  const s = sicht(p), i = vbInfo(s), k = kalVon(p);
+  if (k && kalNeuesProdukt(k, [...(p.drops || []), p.release]))
+    return `<span class="lg-offen-t" title="Topps nennt im Kalender kein Jahr („${esc(k.name)}“) und dieses Produkt ist schon früher erschienen – wohl ein neues Produkt auf derselben Topps-Seite. Bild bei Topps ansehen.">⚠ neues Produkt? prüfen</span>`;
   if (i && i.rel && i.rel > heuteSv()) return `<span class="lg-offen-t" title="Vorbestellung seit ${esc(datum(i.seit))} · Release ${esc(datum(i.rel))} steht aus">🛒 Vorbestellung · Release ${esc(datum(i.rel).slice(0, 6))}</span>`;
   if (kaufLinks(s) > 0) return `<span class="lg-ok-t" title="${kaufLinks(s)} von ${s.varianten.length} Boxen mit Kaufseite">✓ Link da</span>`;
   return `<span class="lg-grau-t" title="Noch nicht erschienen – Links kommen noch">⏳ kommt noch</span>`;
@@ -530,11 +545,21 @@ function kalenderZeigen() {
   $("#lgKalender").innerHTML = kalHtml(termine, {
     klasse: () => "lg-kal-prod",
     mehr: "Links ansehen",
+    herkunft: `Termine von Topps ${lg.region === "us" ? "USA" : "Europa"}`,
     verdacht: (t) => { const p = je.get(t.slug); return p && kalNeuesProdukt(t, [...(p.drops || []), p.release]); },
     name: (t) => (je.get(t.slug) || {}).name || t.name,
     zusatz: (t) => { const p = je.get(t.slug); if (!p) return ""; const s = sicht(p);
       return `<small class="lg-grau">🔗 ${kaufLinks(s)}/${s.varianten.length} Kaufseiten ${lg.region === "us" ? "USA" : "Europa"}</small>`; },
   });
+}
+// Zahlen oben: nur die gewählte Region, dazu wie viele es nur im anderen Shop gibt
+function standZeigen() {
+  const us = lg.region === "us", hier = regionProdukte(), s = hier.map(sicht);
+  const serien = new Set(hier.map((p) => p.serie)).size, varianten = s.reduce((a, p) => a + p.varianten.length, 0), kauf = s.reduce((a, p) => a + kaufLinks(p), 0);
+  const ueb = s.filter((p) => ((p.links || {})[PRODUKT] || {}).produktseite).length, anders = lg.alleProdukte.length - hier.length;
+  $("#lgStand").textContent = `${us ? "USA" : "Europa"}: ${serien} Serien · ${hier.length} Produkte · ${varianten} Box-Varianten · Links: ${kauf} Kaufseiten, ${ueb} Übersichtsseiten`
+    + (anders ? ` · ${anders} weitere Produkte gibt es nur in ${us ? "Europa" : "den USA"}` : "")
+    + (lg.daten.stand ? ` · Cybersole ${datum(lg.daten.stand)} ${lg.daten.stand.slice(11, 16)}` : "");
 }
 function bereichZeigen() {
   $$(".lg-bereich button").forEach((b) => b.classList.toggle("an", b.dataset.bereich === lg.bereich));
@@ -544,18 +569,15 @@ function bereichZeigen() {
 
 // ---------- Laden / Aktualisieren ----------
 async function laden() {
-  lg.daten = await fetch("../api/links").then((r) => r.json());
+  const r = await fetch("../api/links");
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `Fehler ${r.status}`);
+  lg.daten = await r.json();
   lg.alleProdukte = lg.daten.serien.flatMap((s) => s.produkte);
   const sporte = [...new Set(lg.daten.serien.map((s) => s.sport))].sort();
   const altSport = $("#lgSport").value;
   $("#lgSport").innerHTML = `<option value="">Alle Sportarten</option>` + sporte.map((x) => `<option>${esc(x)}</option>`).join("");
   $("#lgSport").value = altSport;
-  const varianten = lg.alleProdukte.reduce((a, p) => a + p.varianten.length, 0);
-  const kauf = lg.alleProdukte.reduce((a, p) => a + kaufLinks(p), 0);
-  const ueb = lg.alleProdukte.filter((p) => ((p.links || {})[PRODUKT] || {}).produktseite).length;
-  $("#lgStand").textContent = `${lg.daten.serien.length} Serien · ${lg.alleProdukte.length} Produkte · ${varianten} Box-Varianten · `
-    + `Links: ${kauf} Kaufseiten, ${ueb} Übersichtsseiten`
-    + (lg.daten.stand ? ` · Cybersole ${datum(lg.daten.stand)} ${lg.daten.stand.slice(11, 16)}` : "");
+  standZeigen();
   // „Auswertung der Link-Struktur“ wird nicht mehr angezeigt (Nutzer 08.12.: braucht er nicht)
   kalenderZeigen();
   zeigen();
@@ -568,6 +590,11 @@ async function laden() {
 const AB_QUELLEN = ["boxen", "seiten", "us_boxen", "us_seiten", "odds", "sammler", "cybersole"];
 async function aktualisieren() {
   const b = $("#lgAktualisieren");
+  try { await aktualisierenLauf(b); } catch (e) { toast(`Fehler: ${e.message}`, true); }
+  b.disabled = false;
+  b.textContent = "🔄 Aktualisieren";
+}
+async function aktualisierenLauf(b) {
   const post = (url, daten) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) })
     .then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `Fehler ${r.status}`); return r.json(); });
   let stand = await fetch("../api/drops/abgleich").then((r) => r.json());
@@ -594,9 +621,7 @@ async function aktualisieren() {
   }
   await laden();
   const abbruch = (stand.ergebnis.lauf || {}).abbruch;
-  toast(abbruch ? "⚠ Abgebrochen – Grund im Fenster unten rechts" : "Aktualisiert");
-  b.disabled = false;
-  b.textContent = "🔄 Aktualisieren";
+  toast(abbruch ? "⚠ Abgebrochen – Grund im Fenster unten rechts" : stand.ergebnis.laeuft ? "Die Aktualisierung läuft noch – Fortschritt unten rechts" : "Aktualisiert", !!abbruch);
 }
 
 // ---------- Ereignisse ----------
@@ -618,7 +643,7 @@ $("#lgFilter").addEventListener("click", (e) => {
   zeigen();
 });
 // Baseball & WWE werden seit 06.12. wieder angezeigt (Nutzerwunsch), der Schalter ist entfernt
-$$(".lg-region button").forEach((b) => b.addEventListener("click", () => { lg.region = b.dataset.shop; merken(); kalenderZeigen(); zeigen(); neuListe(); }));
+$$(".lg-region button").forEach((b) => b.addEventListener("click", () => { lg.region = b.dataset.shop; merken(); standZeigen(); kalenderZeigen(); zeigen(); neuListe(); }));
 $$(".lg-seg button").forEach((b) => b.addEventListener("click", () => { lg.ansicht = b.dataset.ansicht; merken(); zeigen(); }));
 document.addEventListener("toggle", (e) => {
   const d = e.target;
@@ -643,7 +668,7 @@ document.addEventListener("change", async (e) => {
       inp.classList.remove("agent");
       inp.classList.toggle("ok", !!inp.value.trim());
       toast(inp.value.trim() ? "Preis gespeichert" : "Preis gelöscht");
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   if (!inp.classList.contains("lg-link")) return;
@@ -654,7 +679,7 @@ document.addEventListener("change", async (e) => {
     if (p) p.links = d.links || {};
     toast(inp.value.trim() ? "Link gespeichert" : "Link gelöscht");
     zeigen();
-  } catch (err) { toast(err.message); }
+  } catch (err) { toast(err.message, true); }
 });
 document.addEventListener("click", async (e) => {
   const k = e.target.closest(".kopie");
@@ -671,7 +696,7 @@ document.addEventListener("click", async (e) => {
       if (p) p.links = d.links || {};
       toast(eq.dataset.wert === "true" ? "Als EQL markiert" : "Als „kein EQL“ markiert");
       zeigen();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   const st = e.target.closest(".lg-st");
@@ -681,7 +706,7 @@ document.addEventListener("click", async (e) => {
       const p = lg.alleProdukte.find((x) => x.slug === st.dataset.slug);
       if (p) p.links = d.links || {};
       zeigen();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   const ne = e.target.closest(".lg-name-edit");
@@ -695,7 +720,7 @@ document.addEventListener("click", async (e) => {
       if (p) { p.links = d.links || {}; p.name = n.trim() || p.titel; p.name_quelle = n.trim() ? "nutzer" : "collector"; }
       toast("Name gespeichert");
       zeigen();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   const stimmt = e.target.closest(".lg-stimmt");
@@ -707,7 +732,7 @@ document.addEventListener("click", async (e) => {
       stimmt.textContent = "✓ gespeichert";
       stimmt.disabled = true;
       toast("Als echter Link gespeichert");
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   const us = e.target.closest("button.lg-nurus");
@@ -718,7 +743,7 @@ document.addEventListener("click", async (e) => {
       if (p) p.links = d.links || {};
       toast(us.classList.contains("an") ? `Markierung „nur ${us.dataset.region.toUpperCase()}“ entfernt` : `Als „nur ${us.dataset.region.toUpperCase()}“ markiert`);
       zeigen();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
     return;
   }
   const ok = e.target.closest(".lg-ok");
@@ -729,7 +754,7 @@ document.addEventListener("click", async (e) => {
       if (p) p.links = d.links || {};
       toast("Als geprüft markiert");
       zeigen();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message, true); }
   }
 });
 $("#lgAktualisieren").addEventListener("click", aktualisieren);
@@ -739,10 +764,10 @@ $("#lgZusammen").addEventListener("click", async () => {
   try {
     const a = await post("../api/links/zusammenfuehren");
     toast(`Datenbank zusammengeführt${a && a.links ? ` – ${a.links} Links ausgewertet` : ""}`);
-  } catch (err) { toast(err.message); }
+  } catch (err) { toast(err.message, true); }
   b.disabled = false;
 });
-$("#lgNeuLos").addEventListener("click", () => neuErzeugen().catch((err) => toast(err.message)));
-$("#lgNeuName").addEventListener("keydown", (e) => { if (e.key === "Enter") neuErzeugen().catch((err) => toast(err.message)); });
+$("#lgNeuLos").addEventListener("click", () => neuErzeugen().catch((err) => toast(err.message, true)));
+$("#lgNeuName").addEventListener("keydown", (e) => { if (e.key === "Enter") neuErzeugen().catch((err) => toast(err.message, true)); });
 $$(".lg-bereich button").forEach((b) => b.addEventListener("click", () => { lg.bereich = b.dataset.bereich; merken(); bereichZeigen(); }));
 laden().catch((err) => { $("#lgListe").innerHTML = `<div class="lg-leer">Fehler beim Laden: ${esc(err.message)}</div>`; });

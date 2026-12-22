@@ -1,21 +1,25 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<script src="farbe.js?v=202612222352"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>PackAttack &amp; Friends – Drops</title>
-<link rel="stylesheet" href="style.css?v=202612191855">
-<link rel="stylesheet" href="drops.css?v=202612191855">
-<link rel="stylesheet" href="kalender.css?v=202612191855">
-<link rel="stylesheet" href="nurlesen.css?v=202612191855">
+<link rel="icon" type="image/svg+xml" href="logo-klein.svg">
+<link rel="stylesheet" href="style.css?v=202612222352">
+<link rel="stylesheet" href="drops.css?v=202612222352">
+<link rel="stylesheet" href="kalender.css?v=202612222352">
+<link rel="stylesheet" href="design.css?v=202612222352">
+<link rel="stylesheet" href="design-karten.css?v=202612222352">
+<link rel="stylesheet" href="nurlesen.css?v=202612222352">
 </head>
 <body class="nur-drops">
-<div class="fr-top"><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü">☰</button><a class="fr-brand" href="index.html"><img src="logo.webp" alt="PackAttack Logo"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a><span class="fr-stand">Stand: 19.12.2026 18:55 · nur zum Anschauen</span></div><nav class="fr-side"><div class="fr-label">Menü</div><a href="index.html" class="active"><span class="ico">📈</span><span>Drops</span></a><a href="links.html"><span class="ico">🔗</span><span>Link-Generator</span></a><div class="fr-foot">Nur zum Anschauen – Stand 19.12.2026 18:55</div></nav><script>try{const z=localStorage.getItem("frSeiteZu");if(z==="1"||(z===null&&innerWidth<900))document.body.classList.add("fr-zu")}catch(e){}</script>
+<div class="fr-leiste"><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="fr-brand" href="index.html"><img class="logo-gross" src="logo.svg" alt="PackAttack"><img class="logo-klein" src="logo-klein.svg" alt="PackAttack"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a></div><nav class="fr-side" aria-label="Menü"><div class="fr-top"><a class="fr-brand" href="index.html"><img class="logo-gross" src="logo.svg" alt="PackAttack"><img class="logo-klein" src="logo-klein.svg" alt="PackAttack"><span class="fr-name"><span class="pa">PackAttack</span> <span class="fr">&amp; Friends</span></span></a><button class="fr-menue" type="button" title="Menü ein-/ausblenden" aria-label="Menü"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><a href="index.html" title="Drops" class="active" aria-current="page"><span class="ico">📈</span><span>Drops</span></a><a href="links.html" title="Link-Generator"><span class="ico">🔗</span><span>Link-Generator</span></a><button class="fr-farbe" type="button"><span class="ico"></span><span></span></button><div class="fr-foot"><b>Nur zum Anschauen</b>Stand 22.12.2026 23:52</div></nav><script>try{if(innerWidth<901||localStorage.getItem("frSeiteZu")==="1")document.body.classList.add("fr-zu")}catch(e){}</script>
 <main>
 <section id="view-drops">
     <div class="dr-kopf">
-      <h2>📈 Drops</h2>
+      <h2><span class="kopf-ico">📈 </span>Drops</h2>
       <div class="dr-werkzeuge">
         <div class="dr-region" title="Preise, Topps-Links und Kalender von Topps Europa oder USA"><button data-region="eu">Europa</button><button data-region="us">USA</button></div>
         <div class="dr-seg">
@@ -23,9 +27,9 @@
           <button data-ansicht="handel">Value / Mega</button>
           <button data-ansicht="meine">Meine Ergebnisse</button>
         </div>
-        <input id="drSuche" type="search" placeholder="Suchen, z. B. Chrome Bundesliga 2025">
-        <select id="drArt" title="Produktart"></select>
-        <select id="drSport" title="Sportart"></select>
+        <input id="drSuche" aria-label="Produkt suchen" type="search" placeholder="Suchen, z. B. Chrome Bundesliga 2025">
+        <select id="drArt" aria-label="Produktart" title="Produktart"></select>
+        <select id="drSport" aria-label="Sportart" title="Sportart"></select>
         <button id="drAktualisieren" title="Neue Produkte und Kauflinks suchen">🔄 Aktualisieren</button>
         <details class="dr-menue"><summary title="Mehr">⋯</summary><div>
           <span class="dr-stand" id="drStand"></span>
@@ -39,7 +43,7 @@
     <div id="drDatum"><div class="dr-leer">Lade …</div></div>
     <div id="drHandelTeil" hidden>
       <div class="dr-empf-zeile">
-        <input id="drEmpfEingabe" type="search" placeholder="Neues Produkt mit Jahr oder Topps-Link einfügen, z. B. Topps Chrome Bundesliga 2026-27">
+        <input id="drEmpfEingabe" aria-label="Produkt für die Empfehlung" type="search" placeholder="Neues Produkt mit Jahr oder Topps-Link einfügen, z. B. Topps Chrome Bundesliga 2026-27">
         <button id="drEmpfOk" title="Bewertet Value- und Mega-Boxen anhand der Odds und der Vorjahre">💡 Empfehlung</button>
       </div>
       <div id="drEmpf" class="dr-empf" hidden></div>
@@ -74,11 +78,11 @@
   </section>
 </main>
 <div id="toast" hidden></div>
-<script>window.FREUNDE_STAND = "202612191855";</script>
-<script src="nurlesen.js?v=202612191855"></script>
-<script src="drops-helfer.js?v=202612191855"></script>
-<script src="kalender.js?v=202612191855"></script>
-<script src="drops.js?v=202612191855"></script>
+<script>window.FREUNDE_STAND = "202612222352";</script>
+<script src="nurlesen.js?v=202612222352"></script>
+<script src="drops-helfer.js?v=202612222352"></script>
+<script src="kalender.js?v=202612222352"></script>
+<script src="drops.js?v=202612222352"></script>
 <script>guard(dropsLaden)();</script>
 </body>
 </html>

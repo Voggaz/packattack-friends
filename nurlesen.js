@@ -38,9 +38,22 @@ window.NUR_LESEN = true;
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
 
-// Seitenleiste wie im HQ: ☰ klappt sie ein/aus (gemerkt)
+// Menü wie im HQ: am PC auf Symbole einklappen (gemerkt), am Handy auf- und zuklappen
 document.addEventListener("click", (e) => {
-  if (!e.target.closest(".fr-menue")) return;
-  const zu = document.body.classList.toggle("fr-zu");
-  try { localStorage.setItem("frSeiteZu", zu ? "1" : "0"); } catch { /* egal */ }
+  const schmal = innerWidth < 901, b = document.body;
+  if (!e.target.closest(".fr-menue")) { if (schmal && !e.target.closest(".fr-side")) b.classList.add("fr-zu"); return; }
+  b.classList.add("fr-an");
+  const zu = b.classList.toggle("fr-zu");
+  if (!schmal) try { localStorage.setItem("frSeiteZu", zu ? "1" : "0"); } catch { /* egal */ }
 });
+// Helle oder dunkle Ansicht (farbe.js)
+(function () {
+  const knopf = document.querySelector(".fr-farbe");
+  if (!knopf) return;
+  const zeigen = () => {
+    const hell = document.documentElement.dataset.farbe === "hell", [ico, text] = knopf.children;
+    ico.textContent = hell ? "🌙" : "☀️"; text.textContent = knopf.title = hell ? "Dunkle Ansicht" : "Helle Ansicht";
+  };
+  knopf.addEventListener("click", () => { window.farbeWechseln(); zeigen(); });
+  zeigen();
+})();

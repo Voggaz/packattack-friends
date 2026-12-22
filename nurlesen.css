@@ -1,35 +1,67 @@
-/* Nur-Lese-Fassung für Freunde: alles ausblenden, was etwas ändern würde. */
+/* Nur-Lese-Fassung für Freunde im neuen HQ-Design (Farben und Schrift: design.css). Lädt als letzte Datei. */
+/* Aufbau wie im HQ: links schwarzes Menü (einklappbar auf Symbole), am Handy Kopfzeile mit ausklappbarem Menü. */
+:root { --fr-side: 248px; --fr-oben: 0px; }
+html { scroll-padding-top: 120px; }
+body, body:has(> .lg-kopf) { max-width: none; margin: 0 0 0 var(--fr-side); }
+body:has(> .lg-kopf) { padding: 40px max(32px, calc((100vw - var(--fr-side) - 1440px) / 2)) 80px; }
+body.fr-zu { --fr-side: 64px; }
+.fr-side { position: fixed; inset: 0 auto 0 0; width: var(--fr-side); z-index: 20; overflow: hidden auto; display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 12px; background: var(--nacht); color: var(--nacht-text); }
+/* Bewegung erst nach dem ersten Klick, sonst klappt das Menü beim Laden sichtbar zu */
+body.fr-an { transition: margin-left .2s var(--kurve); } body.fr-an .fr-side { transition: width .2s var(--kurve), transform .2s var(--kurve), visibility .2s; }
+.fr-top { display: flex; align-items: center; gap: 4px; margin-bottom: 20px; }
+.fr-brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.fr-brand img { width: 48px; height: 48px; flex: none; border-radius: 10px; } .fr-brand .logo-gross { display: none; }
+.fr-name { font: 500 18px/20px var(--gross); white-space: nowrap; }
+.fr-name .fr { display: block; font: 400 13px/16px var(--schrift); color: var(--nacht-text-2); }
+button.fr-menue, button.fr-farbe, :root[data-farbe="hell"] button.fr-menue, :root[data-farbe="hell"] button.fr-farbe { flex: none; border: 0; border-radius: 8px;
+  background: none; color: var(--nacht-text-2); cursor: pointer; }
+button.fr-menue { width: 36px; min-height: 36px; display: grid; place-items: center; padding: 0; }
+.fr-menue svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.fr-side > a, button.fr-farbe { min-height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 8px; color: var(--nacht-text-2);
+  font-size: 15px; font-weight: 400; white-space: nowrap; text-decoration: none; text-align: left; transition: background-color .15s var(--kurve), color .15s var(--kurve); }
+.fr-side > a:hover, button.fr-farbe:hover, button.fr-menue:hover, :root[data-farbe="hell"] button.fr-farbe:hover, :root[data-farbe="hell"] button.fr-menue:hover { background: var(--nacht-2); color: var(--nacht-text); }
+.fr-side > a.active { background: var(--nacht-an); color: var(--nacht-text); font-weight: 500; }
+.fr-side .ico { width: 20px; flex: none; text-align: center; font-size: 18px; line-height: 20px; }
+.fr-side :focus-visible { outline-color: #74b0ff; outline-offset: -2px; }
+.fr-farbe { margin-top: auto; }
+.fr-foot { padding: 12px 12px 0; margin-top: 8px; border-top: 1px solid var(--nacht-linie); font-size: 12px; line-height: 16px; color: #8d95a5; white-space: nowrap; }
+.fr-foot b { display: block; font-weight: 400; color: var(--nacht-text-2); }
+.dr-kopf { top: var(--fr-oben) !important; }
+.fr-leiste { display: none; }
 
-/* Aufbau wie im HQ (static/hq.css): Kopfzeile oben, Seitenleiste links. Die Leiste schiebt den Inhalt zur Seite – nichts liegt darüber. */
-/* Rand statt Innenabstand: der eigene Innenabstand der Seiten (Link-Generator 20px 24px) bleibt erhalten */
-body { margin: 68px 0 0 236px !important; transition: margin-left .2s ease; }
-body.fr-zu { margin-left: 0 !important; }
-.fr-top { position: fixed; top: 0; left: 0; right: 0; height: 68px; z-index: 10; display: flex; align-items: center; gap: 14px;
-  padding: 0 20px; background: #121827; border-bottom: 1px solid #2a3247; }
-.fr-menue { background: transparent; color: #b3bccd; border: 1px solid #2a3247; border-radius: 9px; width: 38px; height: 38px;
-  font-size: 18px; cursor: pointer; flex-shrink: 0; transition: background .15s; }
-.fr-menue:hover { background: #242c40; color: #e8ebf2; }
-.fr-brand { display: flex; align-items: center; gap: 12px; color: #e8ebf2; text-decoration: none !important; min-width: 0; }
-.fr-brand img { height: 56px; width: 56px; object-fit: contain; mix-blend-mode: lighten; }
-.fr-name { font-size: 19px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
-.fr-name .fr { color: #8a94a8; font-weight: 500; }
-.fr-stand { margin-left: auto; color: #8a94a8; font-size: 12px; white-space: nowrap; }
-.fr-side { position: fixed; top: 68px; left: 0; bottom: 0; width: 236px; z-index: 10; background: #121827; border-right: 1px solid #2a3247;
-  padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; transition: transform .2s ease; }
-body.fr-zu .fr-side { transform: translateX(-236px); }
-.fr-label { font-size: 11px; color: #8a94a8; text-transform: uppercase; letter-spacing: .08em; padding: 6px 12px 4px; }
-.fr-side > a { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px; color: #8a94a8;
-  font-weight: 600; text-decoration: none; transition: background .15s, color .15s; }
-.fr-side > a:hover { color: #e8ebf2; background: #242c40; }
-.fr-side > a.active { color: #e8ebf2; background: rgba(91, 141, 239, .14); box-shadow: inset 3px 0 0 #5b8def; }
-.fr-side .ico { width: 22px; text-align: center; font-size: 16px; }
-.fr-foot { margin-top: auto; color: #8a94a8; font-size: 11px; padding: 8px 12px; }
-/* mitlaufende Köpfe der Seiten unter der Kopfzeile halten */
-body > header, .dr-kopf { top: 68px !important; }
+@media (min-width: 901px) {
+  /* Menü offen: großes Logo, darunter nur „& Friends“ */
+  body:not(.fr-zu) .fr-side .fr-top { align-items: flex-start; } body:not(.fr-zu) .fr-side .fr-brand { flex-direction: column; align-items: flex-start; }
+  body:not(.fr-zu) .fr-side .logo-gross { display: block; width: 148px; height: auto; } body:not(.fr-zu) .fr-side .logo-klein, body:not(.fr-zu) .fr-side .fr-name .pa { display: none; }
+  body.fr-zu .fr-side .fr-top { flex-direction: column; }
+  body.fr-zu .fr-name, body.fr-zu .fr-foot, body.fr-zu .fr-side span:not(.ico) { display: none; }
+  body.fr-zu .fr-brand { flex: none; } body.fr-zu .fr-brand img { width: 40px; height: 40px; }
+  body.fr-zu .fr-side > a, body.fr-zu .fr-farbe { justify-content: center; padding: 0; }
+}
 @media (max-width: 900px) {
-  .fr-name { font-size: 16px; }
-  .fr-brand img { height: 42px; width: 42px; }
-  .fr-stand { display: none; }
+  :root { --fr-oben: 56px; }
+  body, body:has(> .lg-kopf), body.fr-zu { --fr-side: 0px; margin: 56px 0 0; }
+  body:has(> .lg-kopf) { padding: 24px 16px 64px; }
+  .dr-kopf { top: 0 !important; } /* läuft am Handy nicht mit */
+  .fr-leiste { position: fixed; inset: 0 0 auto; height: 56px; z-index: 21; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--nacht);
+    color: var(--nacht-text); border-bottom: 1px solid var(--nacht-linie); }
+  .fr-leiste button.fr-menue { width: 44px; min-height: 44px; } .fr-leiste .fr-brand img { width: 40px; height: 40px; } .fr-leiste .fr-name .fr { display: inline; font: inherit; }
+  .fr-side { top: 56px; width: min(280px, 86vw); box-shadow: 0 0 0 100vw rgba(5, 6, 8, .5); }
+  .fr-side .fr-top { display: none; } .fr-side > a, button.fr-farbe { min-height: 44px; }
+  body.fr-zu .fr-side { transform: translateX(-100%); visibility: hidden; box-shadow: none; }
+}
+
+/* Handy: lange Zeilen umbrechen, damit nichts breiter als der Bildschirm wird */
+@media (max-width: 760px) {
+  .dr-prod > summary { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); }
+  .dr-prod > summary > *, .dr-c small, .dr-verkauf { min-width: 0; white-space: normal; }
+  .lg-kand { display: flex; flex-wrap: wrap; padding: 6px 0; } .lg-kand > :nth-child(2) { flex: 1 1 calc(100% - 60px); min-width: 0; overflow-wrap: anywhere; }
+  .lg-bereich button { flex: 1 1 100%; white-space: normal; }
+  .kal-eintrag[open] > summary { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+  .kal-eintrag[open] > summary > * { margin: 0; } .kal-eintrag[open] .kal-bild { width: 100%; max-width: none; height: auto; aspect-ratio: 3 / 2; object-fit: cover; } .kal-eintrag[open] .kal-knopf { align-self: flex-start; }
+  .kal-body { padding: 8px 16px 20px; }
+  #lgNeuListe .lg-serie > summary { grid-template-columns: 14px minmax(0, 1fr); } #lgNeuListe .lg-serie > summary > * { grid-column: 2; text-align: left; }
 }
 
 /* Drops-Seite */

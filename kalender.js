@@ -56,7 +56,7 @@ function kalEintrag(t, opt) {
     t.boxen_shop ? `<span class="kal-schild grau" title="Im eigenen Shop steht für diese Boxen noch kein Datum">Datum aus dem Topps-Shop ${kalEsc(t.boxen_shop)}</span>` : "",
     t.eql ? `<span class="kal-schild eql">EQL-Verlosung</span>` : "", t.nur ? `<span class="kal-schild us">nur ${kalEsc(t.nur)}</span>` : "",
     opt.verdacht && opt.verdacht(t) ? `<span class="kal-schild pruefen" title="Topps nennt hier kein Jahr und das zugeordnete Produkt ist schon früher erschienen – Topps nutzt diese Seite für mehrere Produkte. Bild bei Topps ansehen und Produkt prüfen.">⚠ neues Produkt? prüfen</span>` : "",
-    t.quelle === "datenbank" ? `<span class="kal-schild grau" title="Topps hat den Termin (noch) nicht im Kalender – Datum aus der Datenbank">laut Datenbank</span>` : ""].join("");
+    t.quelle === "topps_seite" ? `<span class="kal-schild grau" title="Steht noch nicht im Topps-Kalender – Datum von der Topps-Seite des Produkts oder der Box">laut Topps-Seite</span>` : ""].join("");
   const knopf = t.url ? `<a class="kal-knopf" href="${kalEsc(t.url)}" target="_blank" rel="noopener">Topps-Seite ↗</a>` : "";
   const zeile = `<span class="kal-wann">${kalWann(t)}</span><span class="kal-bild">${bild}</span>
     <span class="kal-text">${schilder ? `<span class="kal-schilder">${schilder}</span>` : ""}<span class="kal-name">${kalEsc(name)}</span>
@@ -89,7 +89,7 @@ function kalHtml(termine, opt = {}) {
       <h3>${kalEsc(kalTagName(tag))}${tag === heute ? " <small>heute</small>" : ""}</h3>${xs.map((t) => kalEintrag(t, opt)).join("")}</section>`).join("")
     : `<div class="kal-leer">Keine kommenden Drops bekannt – oben auf „Aktualisieren“ klicken.</div>`;
   return `<details class="kal"${kalOffen() ? " open" : ""}>
-    <summary class="kal-kopf"><h2>Release Kalender <span class="kal-zahl">${termine.length}</span></h2><small>*Daten können sich ändern · Termine von Topps (Europa, sonst USA) und aus der Datenbank</small></summary>
+    <summary class="kal-kopf"><h2>Release Kalender <span class="kal-zahl">${termine.length}</span></h2><small>*Daten können sich ändern · ${kalEsc(opt.herkunft || "Termine von Topps (Europa, sonst USA)")}</small></summary>
     <div class="kal-leiste"><b class="kal-monat">${kalEsc(start.toLocaleDateString("de-DE", { month: "short", year: "numeric" }))}</b>
       <span class="kal-pfeile"><button class="kal-pfeil" data-schritt="-1" title="Zurück">‹</button><button class="kal-pfeil" data-schritt="1" title="Weiter">›</button></span></div>
     <div class="kal-streifen">${streifen}</div>

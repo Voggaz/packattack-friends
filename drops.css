@@ -16,10 +16,10 @@ body.nur-drops main { padding-top: 8px; }
 .dr-werkzeuge { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .dr-seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .dr-seg button { background: transparent; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
-.dr-seg button.an { background: var(--primary); color: var(--primary-text); }
+.dr-seg button.an { background: var(--knopf); color: var(--primary-text); }
 .dr-region { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .dr-region button { background: transparent; border: 0; padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
-.dr-region button.an { background: var(--primary); color: var(--primary-text); }
+.dr-region button.an { background: var(--knopf); color: var(--primary-text); }
 .dr-werkzeuge select, .dr-werkzeuge input[type=search] { height: 36px; }
 .dr-werkzeuge input[type=search] { flex: 1; min-width: 180px; }
 .dr-werkzeuge .dr-rechts { margin-left: auto; display: flex; gap: 6px; }
@@ -93,7 +93,7 @@ table.dr-boxen { width: 100%; border-collapse: collapse; font-size: 14px; }
 .dr-jg-knopf b { color: var(--text); }
 .dr-inhalt { font-size: 11px; color: var(--muted); line-height: 1.4; }
 .dr-sterne { white-space: nowrap; }
-.dr-sterne i { font-style: normal; cursor: pointer; color: #3a4258; font-size: 17px; }
+.dr-sterne i { font-style: normal; cursor: pointer; color: #6b7691; font-size: 17px; }
 .dr-sterne i.an { color: #f5c542; }
 .dr-sterne i:hover { color: #f8d778; }
 
@@ -221,3 +221,8 @@ table.dr-h { width: 100%; border-collapse: collapse; }
 #abKommendeTeil { margin-top: 16px; }
 #abKommendeTeil summary { cursor: pointer; }
 .dr-alle { font-size: 22px; font-weight: 800; margin: 8px 0 10px; }
+
+/* Helle Ansicht (Knopf oben rechts im HQ, siehe static/farbe.js) */
+:root[data-farbe="hell"] #view-drops { --gut: #14683f; --mittel: #7a4f00; --rot: #b02c2c; --blau: #2a5cbf; --lila: #6a35b5; }
+:root[data-farbe="hell"] .dr-sterne i { color: #7d88a0; }
+:root[data-farbe="hell"] .dr-sterne i.an, :root[data-farbe="hell"] .dr-sterne i:hover { color: #b87700; }

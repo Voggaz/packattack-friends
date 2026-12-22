@@ -6,7 +6,8 @@
 const dr = { daten: null, handel: null, ansicht: "datum", offen: new Set(), suche: "", sport: "", art: "",
   timer: null, sort: "punkte", ab: true, nurSignal: true, region: "eu" };
 try {
-  dr.ansicht = localStorage.getItem("dropsAnsicht2") || "datum";
+  dr.ansicht = localStorage.getItem("dropsAnsicht2");
+  if (!["datum", "handel", "meine"].includes(dr.ansicht)) dr.ansicht = "datum";
   dr.sport = localStorage.getItem("dropsSport") || "";
   dr.art = localStorage.getItem("dropsArt") || "";
   dr.region = localStorage.getItem("paRegion") || "eu";  // Europa/USA – gilt für Drops-Seite UND Link-Generator
@@ -33,7 +34,7 @@ const drGeld = (v) => (!v && v !== 0 ? "–" : drUS() ? "$" + Math.round(v).toLo
 const drUSAdresse = (u) => (u || "").replace(/^https?:\/\/(de|es|fr|it)\.topps\.com/, "https://www.topps.com");
 function drSterne(slug, box, wert) {
   return `<span class="dr-sterne" data-slug="${esc(slug)}" data-box="${esc(box || "")}" title="Deine Bewertung">` +
-    [1, 2, 3, 4, 5].map((i) => `<i data-s="${i}" class="${i <= (wert || 0) ? "an" : ""}">★</i>`).join("") + "</span>";
+    [1, 2, 3, 4, 5].map((i) => `<i data-s="${i}" role="button" tabindex="0" aria-label="${i} ${i === 1 ? "Stern" : "Sterne"}" aria-pressed="${i <= (wert || 0)}" class="${i <= (wert || 0) ? "an" : ""}">★</i>`).join("") + "</span>";
 }
 function drBoxName(p, b) {
   let n = (b.name || "").replace(p.titel, "").trim();
@@ -86,7 +87,11 @@ async function dropsLaden() {
   try {
     dr.daten = await api("GET", "api/drops");
   } catch (e) {
-    if (dr.daten) throw e;  // schon etwas zu sehen -> nur melden
+    if (dr.daten) {  // schon etwas zu sehen -> nur melden; läuft gerade eine Aktualisierung, weiter nachsehen
+      clearTimeout(dr.timer);
+      if ((dr.daten.lauf || {}).running) dr.timer = setTimeout(guard(dropsLaden), 5000);
+      throw e;
+    }
     // erstes Laden fehlgeschlagen: Grund zeigen statt leer zu bleiben, alle 5 s neu versuchen
     $("#drDatum").innerHTML = `<div class="dr-leer">⚠ Die Drops konnten nicht geladen werden (${esc(e.message)}). Nächster Versuch in 5 Sekunden …</div>`;
     clearTimeout(dr.timer);
@@ -114,7 +119,7 @@ function drKopf() {
   const sportOk = (p) => drSportPasst(p, dr.sport);
   auswahl("#drSport", "Alle Sportarten", d.produkte.map((p) => p.sport), dr.sport, `<option value="-">Ohne Baseball &amp; Wrestling</option>`);
   auswahl("#drArt", "Alle Produktarten", d.produkte.filter(sportOk).map((p) => p.art), dr.art);
-  $$(".dr-seg button").forEach((b) => b.classList.toggle("an", b.dataset.ansicht === dr.ansicht));
+  $$(".dr-seg button[data-ansicht]").forEach((b) => b.classList.toggle("an", b.dataset.ansicht === dr.ansicht));
   $("#drStand").textContent = `${d.produkte.length} Produkte, ${d.produkte.filter((p) => p.mit_odds).length} mit Odds`
     + (l.stand ? ` · aktualisiert ${drDatum(l.stand)} ${l.stand.slice(11, 16)}` : d.stand ? ` · Stand ${drDatum(d.stand)}` : "");
   $("#drLauf").hidden = !l.text;
@@ -158,7 +163,15 @@ function drFilter() {
 const drName = (p) => (p.topps_name && !/\b20\d\d|\b\d\d\/\d\d\b/.test(p.topps_name) ? `${p.saison || p.jahr} ${p.topps_name}` : p.topps_name) || p.titel.replace(/\bTOPPS\b/, "Topps").replace(/\s+(Soccer|Racing|Trading)?\s*Cards$/i, "");
 // Datum der Zeile = Release laut Datenbank (Topps-Seite/Kaufseite); der erste Cybersole-Drop ist meist nur der Vorbestellstart
 const drErsterDrop = (p) => ((p.releases || []).length ? p.releases.map((r) => r.datum).sort()[0] : "");
-const drRaus = (p) => p.release || drErsterDrop(p) || "";
+// Kommen Boxen früher als der Release laut Topps-Kalender (Stadium Club Football: 23.12. statt 06.01.), zählt der früheste Tag der Region
+// Nur bis zum Release laut Topps-Kalender; danach steht das Produkt einmal da, an diesem Tag (Nutzer 22.12.)
+const drZuerst = (p) => (p.release > kalIso(new Date()) ? (p.zuerst || {})[dr.region] : null);
+// Zeilen in der Liste: Vorbestellung und Release getrennt, bis die letzten Boxen da sind; danach eine Zeile
+function drPhasen(p) {
+  const ab = kalVorbestellung(p, dr.region), raus = drRaus(p);
+  return drZuerst(p) && ab && ab < raus ? [{ phase: "vorbestellung", datum: ab }, { phase: "release", datum: raus }] : kalPhasen(p, raus, dr.region);
+}
+const drRaus = (p) => (drZuerst(p) || {}).tag || p.release || drErsterDrop(p) || "";
 
 // ---------- Ansicht „Produkte“: nach Datum, je Produkt eine ruhige Zeile ----------
 function drChance(b) {
@@ -184,7 +197,7 @@ function drZeile(p, ph) {
   const zelle = (b, name) => (b ? `<span class="dr-c ${drStufe(b)}"><small>${esc(name)}</small>${drChance(b)}</span>` : `<span class="dr-c leer">–</span>`);
   return `<details class="dr-prod" data-slug="${esc(p.slug)}" ${offen ? "open" : ""}>
     <summary><span class="dr-tag" title="${vb ? "Start der Vorbestellung" : "Release"}">${d.length >= 10 ? `${d.slice(8, 10)}.${d.slice(5, 7)}.` : ""}</span>
-      <span class="dr-name">${esc(drName(p))}${p.topps_name ? "" : `<span class="chip chip-grau" title="Bei Topps ist (noch) kein Name zu finden – vorläufiger Name aus der Datenbank, wird ersetzt, sobald Topps das Produkt nennt">Name nicht von Topps</span>`}${vb ? `<small class="dr-verkauf kal-vb">🛒 Vorbestellung · Release ${drRaus(p) ? `am ${esc(drDatum(drRaus(p)))}` : "noch nicht bekannt"}</small>` : ab && ab < drRaus(p) ? `<small class="dr-verkauf">📅 Release · Vorbestellung ${drRaus(p) > kalIso(new Date()) ? (ab <= kalIso(new Date()) ? "seit" : "ab") : "war ab"} ${esc(drDatum(ab))}</small>` : ""}${p.verkauf ? `<small class="dr-verkauf">🛒 ${esc(p.verkauf)}</small>` : ""}</span>
+      <span class="dr-name">${esc(drName(p))}${p.topps_name ? "" : `<span class="chip chip-grau" title="Bei Topps ist (noch) kein Name zu finden – vorläufiger Name aus der Datenbank, wird ersetzt, sobald Topps das Produkt nennt">Name nicht von Topps</span>`}${vb ? `<small class="dr-verkauf kal-vb">🛒 Vorbestellung · Release ${drRaus(p) ? `am ${esc(drDatum(drRaus(p)))}` : "noch nicht bekannt"}</small>` : ab && ab < drRaus(p) ? `<small class="dr-verkauf">📅 Release · Vorbestellung ${drRaus(p) > kalIso(new Date()) ? (ab <= kalIso(new Date()) ? "seit" : "ab") : "war ab"} ${esc(drDatum(ab))}</small>` : ""}${drZuerst(p) && !vb ? `<small class="dr-verkauf">📦 zuerst ${esc(drZuerst(p).boxen.join(", "))} · Topps-Kalender: ${esc(drDatum(p.release))}</small>` : ""}${p.verkauf ? `<small class="dr-verkauf">🛒 ${esc(p.verkauf)}</small>` : ""}</span>
       ${h || v ? zelle(h, h ? drKurzBox(p, h) : "") + zelle(v, v ? drKurzBox(p, v) : "") : `<span class="dr-c leer dr-ohneodds">noch keine Odds</span>`}
       <span class="dr-tippzelle">${drTipp(p)}</span></summary>
     <div class="dr-p-body">${offen ? drInhalt(p) : ""}</div></details>`;
@@ -196,7 +209,7 @@ function drDatumZeigen() {
   const kal = drKalender(prods);
   if (!prods.length) { ziel.innerHTML = kal + `<div class="dr-leer">Nichts gefunden.</div>`; return; }
   const monate = new Map();
-  const zeilen = prods.flatMap((p) => kalPhasen(p, drRaus(p), dr.region).map((ph) => ({ p, ph }))).sort((a, b) => (b.ph.datum || "").localeCompare(a.ph.datum || "") || drName(a.p).localeCompare(drName(b.p)));
+  const zeilen = prods.flatMap((p) => drPhasen(p).map((ph) => ({ p, ph }))).sort((a, b) => (b.ph.datum || "").localeCompare(a.ph.datum || "") || drName(a.p).localeCompare(drName(b.p)));
   for (const z of zeilen) {
     const m = (z.ph.datum || "").slice(0, 7);
     if (!monate.has(m)) monate.set(m, []);
@@ -241,7 +254,7 @@ function drBoxZeile(p, b) {
   const uneinig = (b.vergleiche || []).some((v) => b.odds && !b.garantiert_autos && Math.abs(v.auto_chance - b.auto_chance) > 0.1);
   const proAuto = b.eur_pro_auto ?? (b.garantiert_autos && preis ? preis / b.garantiert_autos : null);
   return `<tr>
-    <td><b>${esc(name)}</b>${kalBoxTermin(kalVorbestellung(p, dr.region), (b.termine || {})[dr.region] || drRaus(p))}${inhalt.length ? `<div class="dr-inhalt" title="${esc(inhalt.join("\n"))}">${esc(kurz.slice(0, 2).join(" · ") || "Inhalt")}${inhalt.length > 2 ? " …" : ""}</div>` : ""}</td>
+    <td><b>${esc(name)}</b>${kalBoxTermin(kalVorbestellung(p, dr.region), (b.termine || {})[dr.region] || Object.values(b.termine || {})[0] || p.release || drRaus(p))}${inhalt.length ? `<div class="dr-inhalt" title="${esc(inhalt.join("\n"))}">${esc(kurz.slice(0, 2).join(" · ") || "Inhalt")}${inhalt.length > 2 ? " …" : ""}</div>` : ""}</td>
     <td class="dr-auto ${drStufe(b)}" title="${esc(vgl.join("\n"))}">${drChance(b) || `<span class="dr-dim">–</span>`}${uneinig || b.warnung ? ` <span title="${esc([b.warnung, ...vgl].filter(Boolean).join("\n"))}">⚠</span>` : ""}
       ${b.odds && !b.garantiert_autos && b.boxen_pro_auto ? `<small>${drJede(b.boxen_pro_auto)}</small>` : ""}</td>
     <td>${b.odds && b.bis25_chance != null ? drProzent(b.bis25_chance) : "–"}</td>
@@ -253,7 +266,7 @@ function drInhalt(p) {
   const links = [link(drUS() ? drUSAdresse(p.topps_seite) : p.topps_seite, "Topps-Seite"), link(p.checkliste, "Checkliste"), link((p.quellen || []).includes("collectosk") && p.url, "collectosk"), link(p.odds_pdf || p.url_topps, "Odds")].filter(Boolean).join("");
   const boxNotizen = p.boxen.map((b) => drBoxName(p, b)).map((n) => {
     const x = (nz.boxen || {})[n] || {};
-    return `<div class="dr-bn"><span>${esc(n)}</span>${drSterne(p.slug, n, x.sterne)}<input class="dr-notiz" data-slug="${esc(p.slug)}" data-box="${esc(n)}" value="${esc(x.notiz || "")}" placeholder="Notiz …"></div>`;
+    return `<div class="dr-bn"><span>${esc(n)}</span>${drSterne(p.slug, n, x.sterne)}<input class="dr-notiz" aria-label="Notiz zur Box" data-slug="${esc(p.slug)}" data-box="${esc(n)}" value="${esc(x.notiz || "")}" placeholder="Notiz …"></div>`;
   }).join("");
   const quellen = (p.quellen || []).map((q) => link(q === "checklistinsider" ? p.url_ci : q === "Topps" ? p.url_topps : p.url, esc(q)) || esc(q)).join(" · ");
   const exkl = p.boxen.filter((b) => (b.exklusiv || []).length).map((b) => `<div class="small"><b>${esc(drKurzBox(p, b))} exklusiv:</b> ${esc(b.exklusiv.join(", "))}</div>`).join("");
@@ -265,7 +278,7 @@ function drInhalt(p) {
     <div class="dr-links">${links}<span class="dr-dim">Verkauf: ${esc(p.verkauf || "nicht bekannt")}</span></div>
     <details class="dr-mehr"><summary>Mehr: Notizen, Drops und Keywords, Ankauf${drErg(p.slug) ? ", deine Ergebnisse" : ""}</summary>
       <div class="dr-p-leiste">${drSterne(p.slug, "", nz.sterne)}
-        <input class="dr-notiz dr-notiz-gross" data-slug="${esc(p.slug)}" data-box="" value="${esc(nz.notiz || "")}" placeholder="Notiz zum Produkt"></div>
+        <input class="dr-notiz dr-notiz-gross" aria-label="Notiz zum Produkt" data-slug="${esc(p.slug)}" data-box="" value="${esc(nz.notiz || "")}" placeholder="Notiz zum Produkt"></div>
       ${boxNotizen}${exkl}
       ${drReleases(p)}
       ${drErgebnisPanel(p)}
@@ -280,10 +293,10 @@ function drAnkaufListe(p) {
       <span>${esc(e.box || "–")}</span><span>${e.art === "abgelehnt" ? "🚫 nicht gesucht" : e.preis_eur ? `<b>${drEuro(e.preis_eur)}</b>` : "gesucht"}${e.text ? " · " + esc(e.text) : ""}</span>
       <span class="small">${esc(e.quelle || "")}</span><button class="mini dr-ak-weg" data-id="${esc(e.id)}" title="Löschen">✕</button></div>`).join("")}</div>` : `<p class="small">Noch nichts eingetragen.</p>`}
     <div class="dr-ak-neu" data-slug="${esc(p.slug)}">
-      <select class="ak-box"><option value="">Box …</option>${boxen.map((n) => `<option>${esc(n)}</option>`).join("")}</select>
-      <input type="number" class="ak-preis" placeholder="Preis €" min="0">
-      <input class="ak-text" placeholder="z. B. UVP + 10 %">
-      <select class="ak-art"><option value="gesucht">gesucht</option><option value="abgelehnt">nicht gesucht</option></select>
+      <select class="ak-box" aria-label="Box"><option value="">Box …</option>${boxen.map((n) => `<option>${esc(n)}</option>`).join("")}</select>
+      <input type="number" class="ak-preis" aria-label="Preis in Euro" placeholder="Preis €" min="0">
+      <input class="ak-text" aria-label="Angebot in Worten" placeholder="z. B. UVP + 10 %">
+      <select class="ak-art" aria-label="Art des Angebots"><option value="gesucht">gesucht</option><option value="abgelehnt">nicht gesucht</option></select>
       <button class="mini ak-plus">＋ Eintragen</button></div></details>`;
 }
 function drReleases(p) {  // tatsächliche Releases laut Cybersole-Kalender
@@ -359,7 +372,9 @@ function drMeineZeigen() {
 
 // ---------- Ansicht „Value/Mega-Check“ ----------
 async function drHandelZeigen() {
-  if (!dr.handel) { $("#drHandel").innerHTML = `<div class="dr-leer">Lade …</div>`; dr.handel = await api("GET", "api/drops/handel"); }
+  if (!dr.handel) { $("#drHandel").innerHTML = `<div class="dr-leer">Lade …</div>`;
+    try { dr.handel = await api("GET", "api/drops/handel"); } catch (e) { $("#drHandel").innerHTML = `<div class="dr-leer">⚠ Konnte nicht geladen werden (${esc(e.message)}). Bitte die Ansicht noch einmal öffnen.</div>`; return; }
+  }
   const erlaubt = new Set(drFilter().map((p) => p.slug));
   let zs = dr.handel.filter((z) => erlaubt.has(z.slug)
     && (!dr.nurSignal || z.signal !== "grau"));
@@ -373,7 +388,7 @@ async function drHandelZeigen() {
   };
   const auf = ["eur", "produkt"].includes(dr.sort) ? 1 : -1;
   zs = zs.slice().sort((a, b) => { const x = wert(a, dr.sort), y = wert(b, dr.sort); return (typeof x === "string" ? x.localeCompare(y) : x - y) * (dr.ab ? auf : -auf); });
-  const th = (k, l, t) => `<th data-sort="${k}" title="${esc(t || "Sortieren")}" class="${dr.sort === k ? "an" : ""}">${l}${dr.sort === k ? (dr.ab ? " ▾" : " ▴") : ""}</th>`;
+  const th = (k, l, t) => `<th data-sort="${k}" tabindex="0" aria-sort="${dr.sort === k ? (dr.ab ? "descending" : "ascending") : "none"}" title="${esc(t || "Sortieren")}" class="${dr.sort === k ? "an" : ""}">${l}${dr.sort === k ? (dr.ab ? " ▾" : " ▴") : ""}</th>`;
   const ag = dr.daten.agent || {};
   $("#drHandel").innerHTML = `${ag.fazit ? `<div class="dr-agent"><b>Einschätzung des Drops-Agenten</b> <span class="dr-dim">${drDatum(ag.stand)}</span><p>${esc(ag.fazit)}</p></div>` : ""}
     <div class="dr-h-kopf">
@@ -432,7 +447,7 @@ function drEmpfHtml(r) {
     const el = document.querySelector(`.dr-prod:not(.kal-prod)[data-slug="${CSS.escape(slug)}"]`);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  $$(".dr-seg button").forEach((b) => b.addEventListener("click", () => { dr.ansicht = b.dataset.ansicht; drMerken("dropsAnsicht2", dr.ansicht); drRender(); }));
+  $$(".dr-seg button[data-ansicht]").forEach((b) => b.addEventListener("click", () => { dr.ansicht = b.dataset.ansicht; drMerken("dropsAnsicht2", dr.ansicht); drRender(); }));
   // Europa/USA: Preise, Topps-Links und Kalender des gewählten Shops (gemerkt für beide Seiten)
   const regionZeigen = () => $$(".dr-region button").forEach((b) => b.classList.toggle("an", b.dataset.region === dr.region));
   $$(".dr-region button").forEach((b) => b.addEventListener("click", () => { dr.region = b.dataset.region; drMerken("paRegion", dr.region); regionZeigen(); drRender(); }));
@@ -451,8 +466,8 @@ function drEmpfHtml(r) {
     if (!eingabe) return;
     const box = $("#drEmpf");
     box.hidden = false; box.innerHTML = `<div class="dr-leer">Bewerte …</div>`;
-    const r = await api("POST", "api/drops/empfehlung", { eingabe });
-    box.innerHTML = drEmpfHtml(r);
+    try { box.innerHTML = drEmpfHtml(await api("POST", "api/drops/empfehlung", { eingabe })); }
+    catch (e) { box.innerHTML = `<div class="dr-leer">⚠ Keine Bewertung möglich (${esc(e.message)}).</div>`; }
   });
   $("#drEmpfOk").addEventListener("click", empfehlen);
   $("#drEmpfEingabe").addEventListener("keydown", (e) => { if (e.key === "Enter") empfehlen(); });
@@ -472,12 +487,17 @@ function drEmpfHtml(r) {
     toast(`${r.links} Odds-PDFs auf der Seite, davon ${r.neu} neu – werden jetzt geladen.`);
     await dropsLaden();
   }));
+  // Gleichnamige Produkte bekommen ihre Kennung dazu, sonst wäre nur das erste wählbar
+  const zuordName = (p) => {
+    const name = (x) => `${x.saison || x.jahr} ${x.familie} ${x.serie}`;
+    return dr.daten.produkte.filter((x) => name(x) === name(p)).length > 1 ? `${name(p)} [${p.slug}]` : name(p);
+  };
   const zuordSpeichern = (auto) => guard(async () => {
     const dlg = $("#drZuordDialog");
     let slug = "";
     if (!auto) {
       const wert = $("#drZuordEingabe").value.trim();
-      const p = dr.daten.produkte.find((x) => `${x.saison || x.jahr} ${x.familie} ${x.serie}` === wert);
+      const p = dr.daten.produkte.find((x) => zuordName(x) === wert);
       if (!p) { toast("Bitte ein Produkt aus der Liste wählen.", true); return; }
       slug = p.slug;
     }
@@ -491,13 +511,24 @@ function drEmpfHtml(r) {
   $("#drZuordAbbrechen").addEventListener("click", () => $("#drZuordDialog").close());
   const inhalt = $("#view-drops");
   kalBinden($("#drDatum"));  // Datumsstreifen, Blättern, Countdown des Release-Kalenders
+  // Sterne und Tabellenköpfe auch mit Enter oder Leertaste bedienen; danach bleibt die Auswahl an derselben Stelle
+  inhalt.addEventListener("keydown", (e) => {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches(".dr-sterne i, .dr-h th[data-sort]")) return;
+    e.preventDefault();
+    const el = e.target, stern = el.parentElement, sel = el.matches("th") ? `.dr-h th[data-sort="${el.dataset.sort}"]`
+      : `.dr-sterne[data-slug="${CSS.escape(stern.dataset.slug)}"][data-box="${CSS.escape(stern.dataset.box)}"] i[data-s="${el.dataset.s}"]`;
+    const warten = new MutationObserver(() => { if (el.isConnected) return; const neu = inhalt.querySelector(sel); if (neu) { neu.focus({ preventScroll: true }); warten.disconnect(); } });
+    warten.observe(inhalt, { childList: true, subtree: true });
+    setTimeout(() => warten.disconnect(), 8000);
+    el.click();
+  });
   inhalt.addEventListener("click", guard(async (e) => {
     const t = e.target;
     const sprung = t.closest(".dr-jg-knopf, .dr-h-prod");
     if (sprung) { zuProdukt(sprung.dataset.slug); return; }
     const th = t.closest(".dr-h th[data-sort]");
-    if (th) { if (dr.sort === th.dataset.sort) dr.ab = !dr.ab; else { dr.sort = th.dataset.sort; dr.ab = true; } drHandelZeigen(); return; }
-    if (t.id === "drNurSignal") { dr.nurSignal = t.checked; drHandelZeigen(); return; }
+    if (th) { if (dr.sort === th.dataset.sort) dr.ab = !dr.ab; else { dr.sort = th.dataset.sort; dr.ab = true; } await drHandelZeigen(); return; }
+    if (t.id === "drNurSignal") { dr.nurSignal = t.checked; await drHandelZeigen(); return; }
     const stern = t.closest(".dr-sterne i");
     if (stern) {
       const box = stern.parentElement;
@@ -511,7 +542,7 @@ function drEmpfHtml(r) {
     if (zuord) {
       const dl = $("#drZuordListe");
       if (!dl.options.length) {
-        dl.innerHTML = dr.daten.produkte.map((p) => `<option value="${esc(`${p.saison || p.jahr} ${p.familie} ${p.serie}`)}">`).join("");
+        dl.innerHTML = dr.daten.produkte.map((p) => `<option value="${esc(zuordName(p))}">`).join("");
       }
       $("#drZuordName").textContent = zuord.dataset.name;
       $("#drZuordEingabe").value = "";

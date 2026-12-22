@@ -1,0 +1,49 @@
+/* PackAttack-Design (22.12.2026): gemeinsame Farben, Schrift und Symbole für ALLE Seiten im HQ. Wird in jeder Seite als LETZTES geladen.
+   Zurück zum alten Aussehen: Sicherung sicherungen/design-vorher_2026-12-22.
+   Gestaltungsregeln nach unslop (Damir Sokolovsky, @heydamir, CC BY 4.0, github.com/heydamir/unslop).
+   symbole.woff zeigt Emojis im Text als ruhige Linien-Symbole. Am Text selbst ändert sich nichts (Bau: Ebay Tool/werkzeuge/design_symbole.py). */
+@font-face { font-family: "HQ Symbole"; src: url("symbole.woff") format("woff"); font-weight: 400 900; font-display: block;
+  unicode-range: U+23F3, U+23F8-23F9, U+25B6, U+2600-2601, U+2699, U+26A0, U+26AA, U+26BD-26BE, U+2702, U+2705, U+2709, U+270B, U+270E, U+2713-2715, U+2717, U+2728, U+274C, U+2757, U+2795, U+2B07, U+FE0E-FE0F, U+1F0CF, U+1F195, U+1F300-1F9FF; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 600; font-display: swap;
+  src: url("schriften/instrumentsans.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 400 600; font-display: swap;
+  src: url("schriften/bricolagegrotesque.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+:root, :root[data-farbe="hell"] {
+  --schrift: "HQ Symbole", "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --gross: "HQ Symbole", "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --kurve: cubic-bezier(.22, 1, .36, 1);
+  --radius: 16px;
+  --nacht: #050608; --nacht-2: #14171d; --nacht-an: #22262e; --nacht-linie: rgba(238, 240, 245, .12); --nacht-text: #eef0f5; --nacht-text-2: #a6acba;
+  --primary-text: #fff;
+}
+:root {
+  color-scheme: dark;
+  --bg: #0b0c0f; --panel: #14161b; --panel-2: #1e2127; --hover: #292d35; --line: rgba(238, 240, 245, .1); --rand: #666e7e;
+  --text: #eef0f5; --text-2: #b0b6c3; --muted: #8d95a5;
+  --primary: #4a90f0; --primary-hover: #74b0ff; --knopf: #1667d9; --knopf-hover: #2b78e4; --link: #74b0ff; --chip: #13233b;
+  --ok: #4cc38a; --warn: #e0ae4d; --err: #f07178; --warn-hauch: #2a2212; --ok-hauch: #10291d; --err-hauch: #331a1d;
+  --shadow: none; --shadow-hoch: 0 16px 48px rgba(0, 0, 0, .6); --shadow-karte: 0 8px 20px rgba(0, 0, 0, .4); --wahl-an: #343943;
+  --border: var(--line); --text-muted: var(--muted); --accent: var(--primary); --accent-hover: var(--primary-hover); --accent-dark: var(--knopf-hover);
+  --accent-soft: var(--chip); --success: var(--ok); --danger: var(--err); --side: var(--nacht); --card: var(--panel);
+  --sidebar-bg: var(--nacht); --sidebar-text: var(--nacht-text-2); --sidebar-active: var(--primary);
+}
+:root[data-farbe="hell"] {
+  color-scheme: light;
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #eceef2; --hover: #e2e5eb; --line: rgba(14, 18, 27, .1); --rand: #868e9d;
+  --text: #0e121b; --text-2: #454d5d; --muted: #5f6878;
+  --primary: #1267da; --primary-hover: #0e57ba; --knopf: #1267da; --knopf-hover: #0e57ba; --link: #0e5cc4; --chip: #e4eefc;
+  --ok: #11743f; --warn: #8a5a00; --err: #bd2130; --warn-hauch: #fbf1dc; --ok-hauch: #e2f4ea; --err-hauch: #fbe7e9;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .05); --shadow-hoch: 0 16px 48px rgba(0, 0, 0, .18); --shadow-karte: 0 1px 2px rgba(0, 0, 0, .12), 0 8px 20px rgba(0, 0, 0, .12); --wahl-an: #ffffff;
+  --border: var(--line); --text-muted: var(--muted); --accent: var(--primary); --accent-hover: var(--primary-hover); --accent-dark: var(--knopf-hover);
+  --accent-soft: var(--chip); --success: var(--ok); --danger: var(--err); --side: var(--nacht);
+  --sidebar-bg: var(--nacht); --sidebar-text: var(--nacht-text-2); --sidebar-active: var(--primary);
+}
+body { font: 400 15px/22px var(--schrift); }
+h1, h2 { font-family: var(--gross); font-weight: 500; letter-spacing: -.005em; }
+b, strong { font-weight: 600; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+::selection { background: var(--knopf); color: #fff; }
+dialog::backdrop { background: rgba(5, 6, 8, .6) !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
